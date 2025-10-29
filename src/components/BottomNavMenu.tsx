@@ -1,4 +1,5 @@
 import { Navigation, Camera, MapPin } from 'lucide-react';
+import { ICON_SIZES } from './DesignSystem';
 
 type BottomNavMenuProps = {
   currentScreen: 'navigation' | 'camera' | 'locations';
@@ -25,8 +26,8 @@ export function BottomNavMenu({
               : 'text-neutral-400 hover:text-white'
           }`}
         >
-          <Navigation size={28} />
-          <span className="text-sm mt-1">Navegação</span>
+          <Navigation size={ICON_SIZES.lg} />
+          <span className="mt-1">Navegação</span>
         </button>
 
         {/* Locais */}
@@ -38,8 +39,8 @@ export function BottomNavMenu({
               : 'text-neutral-400 hover:text-white'
           }`}
         >
-          <MapPin size={28} />
-          <span className="text-sm mt-1">Locais</span>
+          <MapPin size={ICON_SIZES.lg} />
+          <span className="mt-1">Locais</span>
         </button>
 
         {/* Câmera */}
@@ -51,8 +52,8 @@ export function BottomNavMenu({
               : 'text-neutral-400 hover:text-white'
           }`}
         >
-          <Camera size={28} />
-          <span className="text-sm mt-1">Câmera</span>
+          <Camera size={ICON_SIZES.lg} />
+          <span className="mt-1">Câmera</span>
         </button>
       </div>
     </div>

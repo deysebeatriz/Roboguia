@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Card } from './ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { BottomNavMenu } from './BottomNavMenu';
-import { Mic, Camera, Volume2, Vibrate, Menu } from 'lucide-react';
+import { Mic, Camera, Volume2, Vibrate, Menu, Eye, List, Store } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
+import { ICON_SIZES } from './DesignSystem';
 
 type VoiceCommand = 'onde-estou' | 'procurar' | 'guiar' | 'menu';
 
@@ -27,6 +29,7 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
   const [currentAlert, setCurrentAlert] = useState<string | null>(null);
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [hapticEnabled, setHapticEnabled] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   // Simula detecção contínua de obstáculos e objetos
   useEffect(() => {
@@ -128,6 +131,37 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
     onOpenToolsMenu();
   };
 
+  // Função para feedback sonoro
+  const speak = (text: string) => {
+    if (!audioEnabled) return;
+    
+    if (!('speechSynthesis' in window)) {
+      console.error('Speech Synthesis API não disponível');
+      return;
+    }
+    
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
+    
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'pt-BR';
+    utterance.rate = 0.9;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+    
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      console.error('Erro ao falar:', error);
+      setIsSpeaking(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-black text-white flex flex-col pb-20">
       {/* Header with Menu and Status */}
@@ -150,7 +184,7 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
                 }`}
                 aria-label="Toggle audio feedback"
               >
-                <Volume2 size={24} />
+                <Volume2 size={ICON_SIZES.md} />
               </button>
               <button
                 onClick={() => setHapticEnabled(!hapticEnabled)}
@@ -161,7 +195,7 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
                 }`}
                 aria-label="Toggle haptic feedback"
               >
-                <Vibrate size={24} />
+                <Vibrate size={ICON_SIZES.md} />
               </button>
             </div>
           </div>
@@ -215,36 +249,133 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
             </div>
           </div>
 
-          {/* Exploration Log */}
-          <div className="bg-neutral-900 rounded-xl p-5 border-4 border-white">
-            <h3 className="mb-4 flex items-center gap-3 text-lg text-white">
-              <span className="w-4 h-4 bg-blue-400 rounded-full animate-pulse border-2 border-white" />
-              Detecções e Exploração Contínua
-            </h3>
-            
-            <div className="space-y-3 max-h-80 overflow-y-auto">
-              {events.map((event) => (
-                <div
-                  key={event.id}
-                  className={`flex items-start gap-3 p-4 rounded-lg border-2 ${
-                    event.type === 'obstacle'
-                      ? 'bg-red-600 border-white text-white'
-                      : 'bg-neutral-800 border-white text-white'
-                  }`}
-                >
-                  <span className="text-sm flex-shrink-0 mt-1 font-mono">
-                    {event.time}
-                  </span>
-                  <p className="text-base flex-1">{event.message}</p>
-                  {event.type === 'obstacle' && (
-                    <Badge variant="outline" className="bg-white text-red-600 border-0 flex-shrink-0 text-base px-3 py-1">
-                      ⚠️
-                    </Badge>
-                  )}
+          {/* Tabs: Ao Meu Redor e Detecções */}
+          <Tabs defaultValue="around" className="w-full mb-6">
+            <TabsList className="w-full bg-neutral-900 grid grid-cols-2 gap-3 rounded-xl">
+              <TabsTrigger 
+                value="around" 
+                className="data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white border-3 border-white data-[state=active]:border-blue-400 py-4 px-4 rounded-lg"
+              >
+                <Eye size={ICON_SIZES.sm} className="mr-2" />
+                Ao Meu Redor
+              </TabsTrigger>
+              <TabsTrigger 
+                value="detections" 
+                className="data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white border-3 border-white data-[state=active]:border-blue-400 py-4 px-4 rounded-lg"
+              >
+                <List size={ICON_SIZES.sm} className="mr-2" />
+                Detecções
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Tab: Ao Meu Redor */}
+            <TabsContent value="around" className="mt-9 space-y-4">
+              {/* Descrição do Ambiente */}
+              <Card className="bg-gradient-to-r from-purple-600 to-purple-700 border-4 border-purple-400 p-5">
+                <div className="flex items-start gap-4">
+                  <div className="w-14 h-14 bg-purple-500 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg border-2 border-white">
+                    <Eye size={ICON_SIZES.lg} className="text-white" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-white mb-2 text-lg">Descrição do Ambiente</h3>
+                    <p className="text-white opacity-90">
+                      Você está em uma calçada larga com movimento moderado de pedestres. À sua frente há uma faixa de pedestres. 
+                      O clima está ensolarado e a visibilidade é boa.
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() => {
+                      const description = "Você está em uma calçada larga com movimento moderado de pedestres. À sua frente há uma faixa de pedestres. O clima está ensolarado e a visibilidade é boa.";
+                      speak(description);
+                      if (hapticEnabled && navigator.vibrate) {
+                        navigator.vibrate(50);
+                      }
+                    }}
+                    size="lg"
+                    className="bg-yellow-500 hover:bg-yellow-400 border-4 border-yellow-300 text-black flex-shrink-0 shadow-lg p-4"
+                  >
+                    <Volume2 size={ICON_SIZES.md} />
+                  </Button>
                 </div>
-              ))}
-            </div>
-          </div>
+              </Card>
+
+              {/* Estabelecimentos Próximos */}
+              <Card className="bg-neutral-900 border-4 border-white p-5">
+                <h3 className="mb-4 flex items-center gap-3 text-lg text-white">
+                  <Store size={ICON_SIZES.md} className="text-blue-400" />
+                  Estabelecimentos Próximos
+                </h3>
+                <div className="space-y-3">
+                  {[
+                    { name: 'Farmácia São Paulo', distance: '5m à esquerda', type: 'Farmácia' },
+                    { name: 'Padaria Bella Vista', distance: '12m à direita', type: 'Padaria' },
+                    { name: 'Supermercado Preço Bom', distance: '25m em frente', type: 'Supermercado' },
+                    { name: 'Banco do Brasil', distance: '30m à esquerda', type: 'Banco' },
+                    { name: 'Café e Companhia', distance: '40m à direita', type: 'Café' },
+                  ].map((place, index) => (
+                    <div key={index} className="flex items-center justify-between p-4 bg-neutral-800 border-3 border-neutral-600 rounded-lg">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white truncate mb-2 text-base">{place.name}</p>
+                        <div className="flex gap-2 items-center flex-wrap">
+                          <Badge className="bg-blue-600 text-white border-0 px-3 py-1 text-base">
+                            {place.type}
+                          </Badge>
+                          <span className="text-white opacity-70 text-base">{place.distance}</span>
+                        </div>
+                      </div>
+                      <Button
+                        onClick={() => {
+                          const announcement = `${place.name}, ${place.type}, ${place.distance}`;
+                          speak(announcement);
+                          if (hapticEnabled && navigator.vibrate) {
+                            navigator.vibrate(50);
+                          }
+                        }}
+                        size="lg"
+                        variant="outline"
+                        className="bg-blue-600 hover:bg-blue-500 border-3 border-blue-400 text-white flex-shrink-0 ml-3 p-4"
+                      >
+                        <Volume2 size={ICON_SIZES.md} />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </TabsContent>
+
+            {/* Tab: Detecções */}
+            <TabsContent value="detections" className="mt-9">
+              <div className="bg-neutral-900 rounded-xl p-5 border-4 border-white">
+                <h3 className="mb-4 flex items-center gap-3 text-lg text-white">
+                  <span className="w-4 h-4 bg-blue-400 rounded-full animate-pulse border-2 border-white" />
+                  Detecções em Tempo Real
+                </h3>
+                
+                <div className="space-y-3 max-h-80 overflow-y-auto">
+                  {events.map((event) => (
+                    <div
+                      key={event.id}
+                      className={`flex items-start gap-3 p-4 rounded-lg border-2 ${
+                        event.type === 'obstacle'
+                          ? 'bg-red-600 border-white text-white'
+                          : 'bg-neutral-800 border-white text-white'
+                      }`}
+                    >
+                      <span className="text-sm flex-shrink-0 mt-1 font-mono">
+                        {event.time}
+                      </span>
+                      <p className="text-base flex-1">{event.message}</p>
+                      {event.type === 'obstacle' && (
+                        <Badge variant="outline" className="bg-white text-red-600 border-0 flex-shrink-0 text-base px-3 py-1">
+                          ⚠️
+                        </Badge>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
 
 
         </div>

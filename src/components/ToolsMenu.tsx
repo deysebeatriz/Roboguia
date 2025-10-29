@@ -10,6 +10,7 @@ import {
   Sparkles,
   Mic,
 } from 'lucide-react';
+import { ICON_SIZES } from './DesignSystem';
 
 type ReadingTool = 'quick-text' | 'full-document' | 'money' | 'package';
 
@@ -77,7 +78,7 @@ export function ToolsMenu({
       <div className="max-w-2xl mx-auto space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-3xl">Ferramentas</h1>
+          <h1>Ferramentas</h1>
         </div>
 
         {/* Voice Instructions */}
@@ -99,23 +100,16 @@ export function ToolsMenu({
               >
                 <div className="flex items-start gap-4">
                   <div className="w-14 h-14 rounded-xl bg-white flex items-center justify-center flex-shrink-0">
-                    <Icon size={28} className="text-black" />
+                    <Icon size={ICON_SIZES.lg} className="text-black" />
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-xl mb-2 text-white">{tool.name}</h3>
-                    <p className="text-sm text-neutral-300">{tool.description}</p>
+                    <h3 className="mb-2 text-white">{tool.name}</h3>
+                    <p className="text-neutral-300">{tool.description}</p>
                   </div>
                 </div>
               </Card>
             );
           })}
-        </div>
-      </div>
-
-      {/* Floating Microphone Icon */}
-      <div className="fixed bottom-24 right-8">
-        <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center border-4 border-white shadow-2xl">
-          <Mic size={32} className="text-white" />
         </div>
       </div>
 
