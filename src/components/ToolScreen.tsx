@@ -141,7 +141,7 @@ export function ToolScreen({ tool, onBack }: ToolScreenProps) {
 
         {/* Capture Area */}
         <Card className="bg-white border-neutral-300 overflow-hidden">
-          <div className="aspect-video bg-gradient-to-br from-neutral-100 to-neutral-200 flex items-center justify-center relative">
+          <div className="aspect-video relative">
             {uploadedImage ? (
               <img 
                 src={uploadedImage} 
@@ -150,9 +150,15 @@ export function ToolScreen({ tool, onBack }: ToolScreenProps) {
               />
             ) : (
               <>
-                <Camera size={64} className="text-neutral-400" />
-                <div className="absolute inset-0 border-4 border-dashed border-neutral-300 m-8 rounded-lg" />
-                <p className="absolute bottom-4 text-sm text-neutral-500">Área de Captura</p>
+                <img
+                  src="https://images.unsplash.com/photo-1668775589938-58517ad578b9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9kdWN0JTIwcGFja2FnaW5nJTIwbGFiZWx8ZW58MXx8fHwxNzYxNjc3OTQ3fDA&ixlib=rb-4.1.0&q=80&w=1080"
+                  alt="Visualização da câmera"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 border-4 border-dashed border-neutral-300 m-8 rounded-lg pointer-events-none" />
+                <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-base text-neutral-700 bg-white/80 px-4 py-2 rounded-lg">
+                  Área de Captura
+                </p>
               </>
             )}
           </div>

@@ -28,6 +28,7 @@ const toolConfig = {
       'Certifique-se de que há boa iluminação',
       'A leitura começa automaticamente quando texto é detectado',
     ],
+    imageUrl: 'https://images.unsplash.com/photo-1660593089599-f8e50f5204b6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxib29rJTIwcGFnZXMlMjByZWFkaW5nfGVufDF8fHx8MTc2MTYxNDA1NHww&ixlib=rb-4.1.0&q=80&w=1080',
   },
   'full-document': {
     name: 'Documento Inteiro',
@@ -37,6 +38,7 @@ const toolConfig = {
       'Evite sombras sobre o documento',
       'O reconhecimento acontece automaticamente',
     ],
+    imageUrl: 'https://images.unsplash.com/photo-1759503497905-8b04db30ee80?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkb2N1bWVudCUyMHBhcGVyJTIwdGV4dHxlbnwxfHx8fDE3NjE2Nzc5NDZ8MA&ixlib=rb-4.1.0&q=80&w=1080',
   },
   'money': {
     name: 'Identificar Dinheiro',
@@ -46,6 +48,7 @@ const toolConfig = {
       'Evite dobras e amassados',
       'Pode identificar múltiplas notas simultaneamente',
     ],
+    imageUrl: 'https://images.unsplash.com/photo-1668086682634-726157bfdece?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb25leSUyMGJpbGxzJTIwY3VycmVuY3l8ZW58MXx8fHwxNzYxNjc3OTQ3fDA&ixlib=rb-4.1.0&q=80&w=1080',
   },
   'package': {
     name: 'Verificar Embalagem',
@@ -55,6 +58,7 @@ const toolConfig = {
       'Gire o produto lentamente se necessário',
       'Ingredientes e validade são lidos automaticamente',
     ],
+    imageUrl: 'https://images.unsplash.com/photo-1668775589938-58517ad578b9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9kdWN0JTIwcGFja2FnaW5nJTIwbGFiZWx8ZW58MXx8fHwxNzYxNjc3OTQ3fDA&ixlib=rb-4.1.0&q=80&w=1080',
   },
 };
 
@@ -265,7 +269,7 @@ export function ReadingToolScreen({ tool, onBack }: ReadingToolScreenProps) {
             ? 'border-green-400 shadow-lg shadow-green-400/50'
             : 'border-white'
         }`}>
-          <div className="aspect-[3/4] bg-neutral-900 flex items-center justify-center relative">
+          <div className="aspect-[3/4] bg-neutral-900 relative">
             {uploadedImage ? (
               <img 
                 src={uploadedImage} 
@@ -273,21 +277,25 @@ export function ReadingToolScreen({ tool, onBack }: ReadingToolScreenProps) {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Camera size={80} className="text-white" />
+              <img
+                src={config.imageUrl}
+                alt="Visualização da câmera"
+                className="w-full h-full object-cover"
+              />
             )}
             
             {/* Scanning Animation */}
-            {isScanning && !isCaptured && (
-              <div className="absolute inset-0">
+            {isScanning && !isCaptured && !uploadedImage && (
+              <div className="absolute inset-0 pointer-events-none">
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-green-400 to-transparent animate-pulse" 
                      style={{ animation: 'scan 2s linear infinite' }} />
               </div>
             )}
             
             {/* Status Text */}
-            {!isCaptured && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className={`text-2xl transition-all ${
+            {!isCaptured && !uploadedImage && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none bg-black/20">
+                <span className={`text-2xl transition-all drop-shadow-lg ${
                   detectedItems.length > 0 
                     ? 'text-green-400' 
                     : 'text-white'

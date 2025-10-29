@@ -174,40 +174,45 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
           
           {/* Camera Viewport */}
           <div className="relative bg-neutral-900 rounded-2xl overflow-hidden border-4 border-white">
-            <div className="aspect-[9/16] bg-neutral-900 flex items-center justify-center relative">
-              <Camera size={80} className="text-white" />
+            <div className="aspect-[9/16] bg-neutral-900 relative">
+              {/* Imagem simulando câmera de navegação */}
+              <img
+                src="https://images.unsplash.com/photo-1654719207981-26be39178c6e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjaXR5JTIwc3RyZWV0JTIwc2lkZXdhbGt8ZW58MXx8fHwxNzYxNjc3OTQ2fDA&ixlib=rb-4.1.0&q=80&w=1080"
+                alt="Visualização da câmera"
+                className="w-full h-full object-cover"
+              />
               
               {/* Center Focus Frame */}
-              <div className="absolute inset-0 flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div className="w-48 h-48 border-4 border-yellow-400 rounded-lg" />
               </div>
               
               {/* Corners for AR-like feel */}
-              <div className="absolute top-4 left-4 w-12 h-12 border-l-4 border-t-4 border-white" />
-              <div className="absolute top-4 right-4 w-12 h-12 border-r-4 border-t-4 border-white" />
-              <div className="absolute bottom-4 left-4 w-12 h-12 border-l-4 border-b-4 border-white" />
-              <div className="absolute bottom-4 right-4 w-12 h-12 border-r-4 border-b-4 border-white" />
+              <div className="absolute top-4 left-4 w-12 h-12 border-l-4 border-t-4 border-white pointer-events-none" />
+              <div className="absolute top-4 right-4 w-12 h-12 border-r-4 border-t-4 border-white pointer-events-none" />
+              <div className="absolute bottom-4 left-4 w-12 h-12 border-l-4 border-b-4 border-white pointer-events-none" />
+              <div className="absolute bottom-4 right-4 w-12 h-12 border-r-4 border-b-4 border-white pointer-events-none" />
               
               {/* Live Status */}
-              <div className="absolute top-4 left-1/2 -translate-x-1/2">
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 pointer-events-none">
                 <Badge className="bg-red-600 text-white border-4 border-white px-4 py-2 text-lg">
                   <span className="w-3 h-3 bg-white rounded-full mr-2 animate-pulse" />
                   AO VIVO
                 </Badge>
               </div>
-            </div>
-            
-            {/* Current Alert Overlay */}
-            {currentAlert && (
-              <div className="absolute bottom-4 left-4 right-4 bg-red-600 text-white p-6 rounded-lg border-4 border-white shadow-2xl">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center flex-shrink-0">
-                    <span className="text-red-600 text-2xl">!</span>
+              
+              {/* Current Alert Overlay */}
+              {currentAlert && (
+                <div className="absolute bottom-4 left-4 right-4 bg-red-600 text-white p-6 rounded-lg border-4 border-white shadow-2xl">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center flex-shrink-0">
+                      <span className="text-red-600 text-2xl">!</span>
+                    </div>
+                    <p className="flex-1 text-xl">⚠️ CUIDADO: {currentAlert}</p>
                   </div>
-                  <p className="flex-1 text-xl">⚠️ CUIDADO: {currentAlert}</p>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {/* Exploration Log */}

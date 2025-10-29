@@ -161,8 +161,14 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
 
         {/* Camera/Image View */}
         <Card className="bg-neutral-900 border-4 border-white overflow-hidden">
-          <div className="aspect-[3/4] bg-neutral-900 flex items-center justify-center relative">
-            {!capturedImage && !uploadedImage && <Camera size={80} className="text-white" />}
+          <div className="aspect-[3/4] bg-neutral-900 relative">
+            {!capturedImage && !uploadedImage && (
+              <img
+                src="https://images.unsplash.com/photo-1724582586529-62622e50c0b3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxsaXZpbmclMjByb29tJTIwaW50ZXJpb3J8ZW58MXx8fHwxNzYxNjAxNjg4fDA&ixlib=rb-4.1.0&q=80&w=1080"
+                alt="Visualização da câmera"
+                className="w-full h-full object-cover"
+              />
+            )}
             
             {capturedImage && !uploadedImage && (
               <>
