@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Card } from './ui/card';
 import { ArrowLeft, Camera, Loader2, Sparkles, Mic, Upload } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
+import { AudioFeedback } from './AudioFeedback';
 
 type AIDescriptionScreenProps = {
   onBack: () => void;
@@ -24,8 +25,16 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
   const [isAskingQuestion, setIsAskingQuestion] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
 
+  // Instruções ao entrar na tela
+  useEffect(() => {
+    setTimeout(() => {
+      AudioFeedback.speak('Toque no botão para capturar uma imagem e receber uma descrição detalhada. Você também poderá fazer perguntas sobre a imagem.');
+    }, 500);
+  }, []);
+
   const handleCapture = () => {
     setIsCapturing(true);
+    AudioFeedback.announceAction('Capturando imagem');
     
     toast.info('📸 Capturando imagem...', {
       duration: 1500,
@@ -35,6 +44,7 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
       setIsCapturing(false);
       setCapturedImage(true);
       setIsAnalyzing(true);
+      AudioFeedback.announceAction('Inteligência artificial analisando a imagem. Aguarde');
       
       toast.info('🤖 IA analisando a imagem...', {
         duration: 3000,
@@ -44,6 +54,9 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
         setIsAnalyzing(false);
         const mockDescription = 'Esta é uma imagem de uma sala de estar moderna. Há um sofá cinza de três lugares posicionado contra a parede, com almofadas decorativas em tons de azul e branco. À esquerda do sofá, uma janela grande permite a entrada de luz natural. À direita, há uma estante de madeira com livros e decorações. No centro da sala, uma mesa de centro de vidro com uma vela aromática. O piso é de madeira clara e as paredes são pintadas de branco.';
         setDescription(mockDescription);
+        
+        AudioFeedback.announceSuccess('Análise concluída. Iniciando leitura');
+        AudioFeedback.speak(mockDescription);
         
         toast.success('✅ Análise concluída', {
           description: 'Iniciando leitura da descrição...',
@@ -55,6 +68,7 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
 
   const handleAskQuestion = () => {
     setIsAskingQuestion(true);
+    AudioFeedback.announceAction('Escutando. Faça sua pergunta');
     
     toast.info('🎤 Escutando sua pergunta...', {
       duration: 2000,
@@ -78,6 +92,8 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
       
       setQuestions(prev => [...prev, newQuestion]);
       
+      AudioFeedback.speak(`Pergunta reconhecida: ${randomQuestion.question}. Resposta: ${randomQuestion.answer}`);
+      
       toast.success('💬 Respondendo...', {
         description: randomQuestion.answer,
         duration: 5000,
@@ -90,6 +106,7 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
     setDescription(null);
     setQuestions([]);
     setUploadedImage(null);
+    AudioFeedback.announceAction('Pronto para nova captura. Aponte a câmera e toque no botão');
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -102,6 +119,7 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
           setUploadedImage(result);
           setCapturedImage(true);
           setIsAnalyzing(true);
+          AudioFeedback.announceAction('Imagem carregada. Analisando');
           
           toast.info('📷 Imagem carregada', {
             description: 'IA analisando...',
@@ -113,6 +131,9 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
             const mockDescription = 'Esta é uma imagem de uma sala de estar moderna. Há um sofá cinza de três lugares posicionado contra a parede, com almofadas decorativas em tons de azul e branco. À esquerda do sofá, uma janela grande permite a entrada de luz natural. À direita, há uma estante de madeira com livros e decorações. No centro da sala, uma mesa de centro de vidro com uma vela aromática. O piso é de madeira clara e as paredes são pintadas de branco.';
             setDescription(mockDescription);
             
+            AudioFeedback.announceSuccess('Análise concluída. Iniciando leitura');
+            AudioFeedback.speak(mockDescription);
+            
             toast.success('✅ Análise concluída', {
               description: 'Iniciando leitura da descrição...',
               duration: 3000,
@@ -121,6 +142,7 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
         };
         reader.readAsDataURL(file);
       } else {
+        AudioFeedback.announceError('Formato inválido. Por favor, selecione uma imagem');
         toast.error('❌ Formato inválido', {
           description: 'Por favor, selecione uma imagem (JPG, PNG, etc.)',
           duration: 3000,

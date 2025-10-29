@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Mic, AlertTriangle, ArrowUp, ArrowRight, ArrowLeft, MapPin, X, Volume2, List, Compass } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
 import { ICON_SIZES } from './DesignSystem';
+import { AudioFeedback } from './AudioFeedback';
 
 type Detection = {
   id: string;
@@ -32,23 +33,35 @@ type ActiveNavigationScreenProps = {
   onCancel?: () => void;
 };
 
-// Sequência de navegação realista
+// Sequência de navegação realista e dinâmica com pontos de referência
 const navigationSteps = [
-  { distance: 800, instruction: 'Siga em frente por 200 metros', direction: 'forward' as const, context: 'walking' },
-  { distance: 600, instruction: 'Continue em frente', direction: 'forward' as const, context: 'walking' },
-  { distance: 450, instruction: 'Vire à direita em 50 metros', direction: 'forward' as const, context: 'approaching_turn' },
-  { distance: 400, instruction: 'Prepare-se para virar à direita', direction: 'forward' as const, context: 'before_turn' },
+  { distance: 800, instruction: 'Siga em frente por 200 metros pela Rua das Flores', direction: 'forward' as const, context: 'walking' },
+  { distance: 700, instruction: 'Você está no caminho certo. Continue em frente', direction: 'forward' as const, context: 'walking' },
+  { distance: 620, instruction: 'Mantenha-se na calçada à direita', direction: 'forward' as const, context: 'walking' },
+  { distance: 550, instruction: 'Continue em frente. Você passará por uma padaria à esquerda', direction: 'forward' as const, context: 'walking' },
+  { distance: 480, instruction: 'Em 80 metros, vire à direita na Avenida Central', direction: 'forward' as const, context: 'approaching_turn' },
+  { distance: 420, instruction: 'Vire à direita em 50 metros. Você verá uma farmácia na esquina', direction: 'forward' as const, context: 'approaching_turn' },
+  { distance: 400, instruction: 'Prepare-se para virar à direita na próxima esquina', direction: 'forward' as const, context: 'before_turn' },
+  { distance: 370, instruction: 'A farmácia está à sua frente. Vire à direita após ela', direction: 'forward' as const, context: 'before_turn' },
   { distance: 350, instruction: 'Vire à direita agora', direction: 'right' as const, context: 'turning' },
-  { distance: 300, instruction: 'Continue em frente por 150 metros', direction: 'forward' as const, context: 'walking' },
-  { distance: 150, instruction: 'Vire à esquerda em 30 metros', direction: 'forward' as const, context: 'approaching_turn' },
-  { distance: 120, instruction: 'Prepare-se para virar à esquerda', direction: 'forward' as const, context: 'before_turn' },
-  { distance: 100, instruction: 'Vire à esquerda agora', direction: 'left' as const, context: 'turning' },
-  { distance: 50, instruction: 'Siga em frente', direction: 'forward' as const, context: 'walking' },
-  { distance: 20, instruction: 'O destino está à sua frente', direction: 'forward' as const, context: 'arriving' },
-  { distance: 0, instruction: 'Você chegou ao destino! 🎉', direction: 'forward' as const, context: 'arrived' },
+  { distance: 330, instruction: 'Muito bem! Agora siga pela Avenida Central', direction: 'forward' as const, context: 'walking' },
+  { distance: 280, instruction: 'Continue em frente por 130 metros', direction: 'forward' as const, context: 'walking' },
+  { distance: 220, instruction: 'Você está indo muito bem. Mantenha o curso', direction: 'forward' as const, context: 'walking' },
+  { distance: 180, instruction: 'Em 80 metros, vire à esquerda na Rua do Comércio', direction: 'forward' as const, context: 'approaching_turn' },
+  { distance: 140, instruction: 'Há uma praça à sua direita. Continue em frente', direction: 'forward' as const, context: 'walking' },
+  { distance: 120, instruction: 'Vire à esquerda em 30 metros', direction: 'forward' as const, context: 'approaching_turn' },
+  { distance: 110, instruction: 'Prepare-se para virar à esquerda. Há um banco na esquina', direction: 'forward' as const, context: 'before_turn' },
+  { distance: 100, instruction: 'Vire à esquerda agora na Rua do Comércio', direction: 'left' as const, context: 'turning' },
+  { distance: 80, instruction: 'Ótimo! Continue em frente por mais 80 metros', direction: 'forward' as const, context: 'walking' },
+  { distance: 60, instruction: 'Você está próximo. Siga em frente', direction: 'forward' as const, context: 'walking' },
+  { distance: 40, instruction: 'O destino está à sua frente em 40 metros', direction: 'forward' as const, context: 'arriving' },
+  { distance: 25, instruction: 'Faltam apenas 25 metros. O estabelecimento está do lado direito', direction: 'forward' as const, context: 'arriving' },
+  { distance: 10, instruction: 'Você está chegando! 10 metros restantes', direction: 'forward' as const, context: 'arriving' },
+  { distance: 5, instruction: 'A entrada está bem à sua frente', direction: 'forward' as const, context: 'arriving' },
+  { distance: 0, instruction: 'Você chegou ao destino! Parabéns! 🎉', direction: 'forward' as const, context: 'arrived' },
 ];
 
-// Eventos contextuais baseados na situação
+// Eventos contextuais baseados na situação - Mais variados e dinâmicos
 const contextualEvents = {
   walking: [
     { message: 'Pessoa caminhando à esquerda', type: 'info' as const, alertType: 'info' as const, alert: 'Pessoa à esquerda', probability: 0.3 },
@@ -56,22 +69,35 @@ const contextualEvents = {
     { message: 'Caminho livre', type: 'info' as const, alertType: null, alert: null, probability: 0.5 },
     { message: 'Banco no caminho', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Banco à frente', probability: 0.15 },
     { message: 'Árvore à direita', type: 'info' as const, alertType: null, alert: null, probability: 0.3 },
+    { message: 'Ciclista passando à esquerda', type: 'info' as const, alertType: 'info' as const, alert: 'Ciclista à esquerda', probability: 0.25 },
+    { message: 'Lixeira detectada à direita', type: 'info' as const, alertType: null, alert: null, probability: 0.2 },
+    { message: 'Cachorro com dono à direita', type: 'info' as const, alertType: 'info' as const, alert: 'Cachorro à direita', probability: 0.2 },
+    { message: 'Placa de sinalização à frente', type: 'info' as const, alertType: null, alert: null, probability: 0.25 },
+    { message: 'Banca de jornal à esquerda', type: 'info' as const, alertType: null, alert: null, probability: 0.15 },
   ],
   approaching_turn: [
     { message: 'Esquina detectada à frente', type: 'info' as const, alertType: 'info' as const, alert: 'Aproximando de uma esquina', probability: 0.8 },
     { message: 'Prepare para atravessar', type: 'info' as const, alertType: 'warning' as const, alert: 'Atenção! Atravessamento à frente', probability: 0.6 },
+    { message: 'Semáforo de pedestres à frente', type: 'info' as const, alertType: 'info' as const, alert: 'Semáforo detectado', probability: 0.5 },
+    { message: 'Rebaixamento de calçada detectado', type: 'info' as const, alertType: 'info' as const, alert: 'Acesso para travessia à frente', probability: 0.4 },
   ],
   before_turn: [
     { message: 'Meio-fio detectado', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Meio-fio detectado', probability: 0.7 },
     { message: 'Faixa de pedestres à frente', type: 'info' as const, alertType: 'info' as const, alert: 'Faixa de pedestres detectada', probability: 0.5 },
+    { message: 'Esquina com rampa de acesso', type: 'info' as const, alertType: 'info' as const, alert: 'Rampa de acesso disponível', probability: 0.4 },
+    { message: 'Estabelecimento comercial na esquina', type: 'info' as const, alertType: null, alert: null, probability: 0.6 },
   ],
   turning: [
     { message: 'Virando na esquina', type: 'info' as const, alertType: null, alert: null, probability: 0.4 },
     { message: 'Veículo parado próximo', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Veículo próximo', probability: 0.3 },
+    { message: 'Motocicleta à direita', type: 'info' as const, alertType: 'warning' as const, alert: 'Cuidado! Motocicleta à direita', probability: 0.25 },
+    { message: 'Bueiro na calçada', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Bueiro na calçada', probability: 0.2 },
   ],
   arriving: [
     { message: 'Entrada do local à frente', type: 'info' as const, alertType: 'info' as const, alert: 'Entrada detectada à frente', probability: 0.9 },
     { message: 'Você está próximo ao destino', type: 'info' as const, alertType: 'info' as const, alert: 'Muito próximo ao destino', probability: 1.0 },
+    { message: 'Placa do estabelecimento visível', type: 'info' as const, alertType: 'info' as const, alert: 'Identificação do local detectada', probability: 0.7 },
+    { message: 'Porta de entrada à direita', type: 'info' as const, alertType: 'info' as const, alert: 'Porta de acesso à direita', probability: 0.8 },
   ],
 };
 
@@ -88,97 +114,15 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
   const [estimatedTime, setEstimatedTime] = useState<string>('10 min');
   const [hasArrived, setHasArrived] = useState<boolean>(false);
   const [audioEnabled, setAudioEnabled] = useState<boolean>(true);
-  const [audioInitialized, setAudioInitialized] = useState<boolean>(false);
-  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [progressPercentage, setProgressPercentage] = useState<number>(0);
   const [gpsStatus, setGpsStatus] = useState<'good' | 'fair' | 'weak'>('good');
   const lastInstructionRef = useRef<string>('');
-  const speechSynthRef = useRef<SpeechSynthesisUtterance | null>(null);
   const initialDistanceRef = useRef<number>(800);
 
-  // Função para inicializar áudio (necessário para navegadores modernos)
-  const initializeAudio = (showToast: boolean = true) => {
-    if (!('speechSynthesis' in window)) {
-      if (showToast) {
-        toast.error('❌ Áudio não disponível', {
-          description: 'Seu navegador não suporta síntese de voz',
-          duration: 5000,
-        });
-      }
-      return false;
-    }
-    
-    try {
-      // Inicializa com uma fala vazia
-      const utterance = new SpeechSynthesisUtterance('');
-      utterance.lang = 'pt-BR';
-      window.speechSynthesis.speak(utterance);
-      
-      setAudioInitialized(true);
-      
-      if (showToast) {
-        toast.success('✅ Áudio ativado', {
-          description: 'Feedback sonoro de navegação habilitado',
-          duration: 2000,
-        });
-      }
-      
-      return true;
-    } catch (error) {
-      console.error('Erro ao inicializar áudio:', error);
-      return false;
-    }
-  };
-
-  // Função para feedback sonoro
-  const speak = (text: string, priority: 'high' | 'normal' = 'normal') => {
-    if (!audioEnabled || !audioInitialized) return;
-    
-    if (!('speechSynthesis' in window)) {
-      console.error('Speech Synthesis API não disponível');
-      return;
-    }
-    
-    // Cancela fala anterior se for prioridade alta
-    if (priority === 'high' && window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
-    }
-    
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'pt-BR';
-    utterance.rate = 0.9;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
-    
-    // Eventos para rastrear estado da fala
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      console.log('🔊 Falando:', text);
-    };
-    
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      console.log('✅ Fala concluída');
-    };
-    
-    utterance.onerror = (event) => {
-      setIsSpeaking(false);
-      // Ignora erros comuns de cancelamento e interrupção (são esperados)
-      if (event.error === 'canceled' || event.error === 'interrupted') {
-        console.log('ℹ️ Síntese de voz interrompida (normal)');
-      } else {
-        console.error('❌ Erro na síntese de voz:', event.error || 'Erro desconhecido');
-      }
-    };
-    
-    speechSynthRef.current = utterance;
-    
-    try {
-      window.speechSynthesis.speak(utterance);
-    } catch (error) {
-      console.error('Erro ao falar:', error);
-      setIsSpeaking(false);
-    }
+  // Função para feedback sonoro usando AudioFeedback centralizado
+  const speak = (text: string, interrupt: boolean = false) => {
+    if (!audioEnabled) return;
+    AudioFeedback.speak(text, { interrupt });
   };
 
   // Função para adicionar alerta dinâmico
@@ -193,9 +137,9 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
     
     setAlerts(prev => [...prev, newAlert]);
     
-    // Feedback sonoro com prioridade baseada no tipo
-    const priority = type === 'danger' ? 'high' : 'normal';
-    speak(message, priority);
+    // Feedback sonoro com interrupção baseada no tipo
+    const interrupt = type === 'danger';
+    speak(message, interrupt);
     
     // Vibração tátil
     if ('vibrate' in navigator) {
@@ -300,8 +244,8 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
           setCurrentDirection(newInstruction);
           setArrowDirection(currentStep.direction);
           
-          // Feedback sonoro da nova instrução
-          speak(newInstruction, 'normal');
+          // Feedback sonoro da nova instrução (sem interromper)
+          speak(newInstruction, false);
           
           // Vibração para mudança de direção
           if ('vibrate' in navigator && currentStep.direction !== 'forward') {
@@ -360,7 +304,7 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
     return () => clearInterval(gpsInterval);
   }, [audioEnabled]);
   
-  // Simula eventos de travessia de rua
+  // Simula eventos de travessia de rua e eventos contextuais extras
   useEffect(() => {
     if (!destination || hasArrived) return;
     
@@ -374,39 +318,36 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
             { message: 'Aguarde semáforo para pedestres', type: 'warning' as const, duration: 6000 },
             { message: 'Semáforo verde. Atravesse agora', type: 'info' as const, duration: 4000 },
             { message: 'Atenção ao tráfego ao atravessar', type: 'warning' as const, duration: 5000 },
+            { message: 'Som do sinal sonoro de pedestres detectado', type: 'info' as const, duration: 4000 },
+            { message: 'Aguarde alguns segundos. Tráfego intenso', type: 'warning' as const, duration: 5000 },
           ];
           
           const event = crossingEvents[Math.floor(Math.random() * crossingEvents.length)];
           addAlert(event.message, event.type, event.duration);
         }
       }
-    }, 20000); // Verifica a cada 20 segundos
+      
+      // Eventos gerais de confirmação durante caminhada
+      if (currentStep.context === 'walking' && Math.random() < 0.2) {
+        const confirmationEvents = [
+          { message: 'Você está no caminho correto', type: 'info' as const, duration: 3000 },
+          { message: 'Rota segura. Continue assim', type: 'info' as const, duration: 3000 },
+          { message: 'GPS estável. Navegação precisa', type: 'info' as const, duration: 3000 },
+        ];
+        
+        const event = confirmationEvents[Math.floor(Math.random() * confirmationEvents.length)];
+        addAlert(event.message, event.type, event.duration);
+      }
+    }, 18000); // Verifica a cada 18 segundos
     
     return () => clearInterval(crossingInterval);
   }, [destination, hasArrived, distanceInMeters, audioEnabled]);
   
-  // Inicializa áudio automaticamente e anuncia início da navegação
+  // Anuncia início da navegação
   useEffect(() => {
-    if (destination && audioEnabled && !audioInitialized) {
-      // Tenta inicializar o áudio automaticamente
+    if (destination && audioEnabled) {
       setTimeout(() => {
-        const success = initializeAudio();
-        if (success) {
-          // Aguarda um pouco para garantir que o áudio foi inicializado
-          setTimeout(() => {
-            speak(`Navegação iniciada para ${destination.name}. ${currentDirection}`, 'normal');
-          }, 800);
-        } else {
-          // Se falhar, mostra um toast discreto
-          toast.info('🔊 Toque em qualquer botão para ativar o áudio', {
-            description: 'O navegador requer interação para habilitar o áudio',
-            duration: 4000,
-          });
-        }
-      }, 500);
-    } else if (destination && audioEnabled && audioInitialized) {
-      setTimeout(() => {
-        speak(`Navegação iniciada para ${destination.name}. ${currentDirection}`, 'normal');
+        speak(`Navegação iniciada para ${destination.name}. ${currentDirection}`, false);
       }, 1000);
     }
   }, [destination]);
@@ -415,9 +356,7 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
   useEffect(() => {
     return () => {
       // Cancela qualquer fala ativa
-      if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-      }
+      AudioFeedback.stop();
       // Limpa todos os alertas
       setAlerts([]);
     };
@@ -469,11 +408,6 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h1 className="text-3xl">{destination ? 'Navegando' : 'Navegação'}</h1>
-            {isSpeaking && (
-              <Badge className="bg-green-600 text-white border-0 animate-pulse">
-                🔊
-              </Badge>
-            )}
           </div>
           <div className="flex items-center gap-2">
             <Badge className={`
@@ -488,8 +422,16 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
               onClick={() => {
                 const newState = !audioEnabled;
                 setAudioEnabled(newState);
-                if (newState && !audioInitialized) {
-                  initializeAudio(true);
+                AudioFeedback.setEnabled(newState);
+                
+                if (newState) {
+                  toast.success('✅ Áudio ativado', {
+                    duration: 2000,
+                  });
+                } else {
+                  toast.info('🔇 Áudio desativado', {
+                    duration: 2000,
+                  });
                 }
               }}
               variant="outline"
@@ -503,13 +445,11 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
               <Button
                 onClick={() => {
                   // Para qualquer síntese de voz ativa
-                  if (window.speechSynthesis.speaking) {
-                    window.speechSynthesis.cancel();
-                  }
+                  AudioFeedback.stop();
                   
                   // Fala sobre cancelamento
                   setTimeout(() => {
-                    speak('Navegação cancelada', 'high');
+                    speak('Navegação cancelada', true);
                   }, 100);
                   
                   toast.info('❌ Navegação interrompida', {
@@ -558,22 +498,27 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
             {/* Tab: Navigation */}
             <TabsContent value="navigation" className="space-y-4 mt-4">
               {/* Destination Card - Compact */}
-              <Card className={`${hasArrived ? 'bg-gradient-to-br from-green-600 to-green-700 border-3 border-green-300' : 'bg-neutral-900 border-3 border-white'} p-4 transition-all duration-500`}>
-                <div className="flex items-start gap-3">
-                  <div className={`w-10 h-10 ${hasArrived ? 'bg-green-400' : 'bg-blue-600'} rounded-lg flex items-center justify-center flex-shrink-0`}>
-                    <MapPin size={ICON_SIZES.sm} className="text-white" />
+              <Card className={`${hasArrived ? 'bg-gradient-to-br from-green-600 to-green-700 border-4 border-green-300' : 'bg-neutral-900 border-4 border-white'} p-4 transition-all duration-500`}>
+                <div className="flex gap-3">
+                  {/* Icon */}
+                  <div className={`w-12 h-12 rounded-lg ${hasArrived ? 'bg-gradient-to-br from-green-500 to-green-700' : 'bg-gradient-to-br from-teal-500 to-teal-700'} flex items-center justify-center flex-shrink-0`}>
+                    <MapPin size={24} className="text-white" />
                   </div>
+                  
+                  {/* Content */}
                   <div className="flex-1 min-w-0">
-                    <h2 className="text-white truncate mb-1">{destination.name}</h2>
-                    <p className="text-white opacity-70 truncate mb-2">{destination.address}</p>
-                    <div className="flex gap-2">
-                      <Badge className="bg-yellow-400 text-black border-0 px-2 py-0.5">
-                        📍 {remainingDistance}
-                      </Badge>
-                      <Badge className="bg-blue-400 text-black border-0 px-2 py-0.5">
-                        ⏱️ {estimatedTime}
-                      </Badge>
-                    </div>
+                    <h3 className="text-white mb-1">{destination.name}</h3>
+                    <p className="text-neutral-400 text-sm mb-2">{destination.address}</p>
+                  </div>
+                  
+                  {/* Badges */}
+                  <div className="flex flex-col gap-2 flex-shrink-0">
+                    <Badge variant="outline" className="bg-yellow-400 border-0 text-black text-xs px-2 py-0.5">
+                      {remainingDistance}
+                    </Badge>
+                    <Badge variant="outline" className="bg-blue-400 border-0 text-black text-xs px-2 py-0.5">
+                      ⏱️ {estimatedTime}
+                    </Badge>
                   </div>
                 </div>
               </Card>
@@ -606,25 +551,6 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
                   <div className="flex-1 min-w-0">
                     <p className="text-white">{currentDirection}</p>
                   </div>
-                  <Button
-                    onClick={() => {
-                      if (!audioInitialized) {
-                        const success = initializeAudio(true);
-                        if (success) {
-                          setTimeout(() => speak(currentDirection, 'high'), 300);
-                        }
-                      } else {
-                        speak(currentDirection, 'high');
-                      }
-                      if ('vibrate' in navigator) {
-                        navigator.vibrate(50);
-                      }
-                    }}
-                    size="sm"
-                    className="bg-yellow-500 hover:bg-yellow-400 border-2 border-yellow-300 text-black flex-shrink-0 shadow-lg"
-                  >
-                    <Volume2 size={ICON_SIZES.xs} />
-                  </Button>
                 </div>
               </Card>
 
@@ -658,24 +584,7 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
                 </div>
               </Card>
 
-              {/* Audio Status */}
-              {audioInitialized && audioEnabled ? (
-                <Card className={`${isSpeaking ? 'bg-green-900 border-green-400' : 'bg-blue-900 border-blue-400'} border-2 p-3 transition-all duration-300`}>
-                  <div className="flex items-center gap-2">
-                    <Volume2 size={ICON_SIZES.sm} className={`${isSpeaking ? 'text-green-400 animate-pulse' : 'text-yellow-400'}`} />
-                    <p className={`${isSpeaking ? 'text-green-400' : 'text-yellow-400'}`}>
-                      {isSpeaking ? 'Falando agora...' : 'Áudio ativo'}
-                    </p>
-                  </div>
-                </Card>
-              ) : (
-                <Card className="bg-red-900 border-2 border-red-400 p-3">
-                  <div className="flex items-center gap-2">
-                    <Volume2 size={ICON_SIZES.sm} className="text-red-400" />
-                    <p className="text-red-400">Áudio não inicializado</p>
-                  </div>
-                </Card>
-              )}
+
             </TabsContent>
           </Tabs>
         )}

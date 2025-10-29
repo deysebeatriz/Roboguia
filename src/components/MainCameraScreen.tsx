@@ -4,9 +4,10 @@ import { Badge } from './ui/badge';
 import { Card } from './ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { BottomNavMenu } from './BottomNavMenu';
-import { Mic, Camera, Volume2, Vibrate, Menu, Eye, List, Store } from 'lucide-react';
+import { Mic, Camera, Volume2, Vibrate, Menu, Eye, List, Store, Navigation } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
 import { ICON_SIZES } from './DesignSystem';
+import { AudioFeedback } from './AudioFeedback';
 
 type VoiceCommand = 'onde-estou' | 'procurar' | 'guiar' | 'menu';
 
@@ -18,18 +19,117 @@ type ExplorationEvent = {
   priority: 'high' | 'low';
 };
 
+type Place = {
+  name: string;
+  type: string;
+  distanceMeters: number;
+  direction: 'à esquerda' | 'à direita' | 'em frente' | 'atrás';
+};
+
 type MainCameraScreenProps = {
   onOpenToolsMenu: () => void;
   onOpenLocationManagement: () => void;
+  onNavigateToPlace?: (destination: { name: string; address: string; distance: string }) => void;
 };
 
-export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: MainCameraScreenProps) {
+export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement, onNavigateToPlace }: MainCameraScreenProps) {
   const [isListening, setIsListening] = useState(false);
   const [events, setEvents] = useState<ExplorationEvent[]>([]);
   const [currentAlert, setCurrentAlert] = useState<string | null>(null);
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [hapticEnabled, setHapticEnabled] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [currentEnvironmentDescription, setCurrentEnvironmentDescription] = useState('');
+  const [nearbyPlaces, setNearbyPlaces] = useState<Place[]>([
+    { name: 'Farmácia São Paulo', type: 'Farmácia', distanceMeters: 50, direction: 'à esquerda' },
+    { name: 'Padaria Bella Vista', type: 'Padaria', distanceMeters: 80, direction: 'à direita' },
+    { name: 'Supermercado Preço Bom', type: 'Supermercado', distanceMeters: 120, direction: 'em frente' },
+    { name: 'Banco do Brasil', type: 'Banco', distanceMeters: 150, direction: 'à esquerda' },
+    { name: 'Café e Companhia', type: 'Café', distanceMeters: 200, direction: 'à direita' },
+  ]);
+
+  // Sincroniza o estado de áudio com o AudioFeedback
+  useEffect(() => {
+    AudioFeedback.setEnabled(audioEnabled);
+  }, [audioEnabled]);
+
+  // Anuncia a tela principal ao entrar
+  useEffect(() => {
+    setTimeout(() => {
+      AudioFeedback.speak('Tela principal. Câmera ativa. Explore ao seu redor com as abas de visualização');
+    }, 500);
+  }, []);
+
+  // Descrições dinâmicas do ambiente
+  useEffect(() => {
+    const environmentDescriptions = [
+      'Você está em uma calçada larga com movimento moderado de pedestres. À sua frente há uma faixa de pedestres. O clima está ensolarado e a visibilidade é boa.',
+      'Caminhando por uma rua tranquila com árvores dos dois lados. A calçada está em bom estado. Brisa suave e temperatura agradável.',
+      'Você está próximo a uma esquina movimentada. Há semáforo à frente. Muitos carros passando. Movimento intenso de pedestres.',
+      'Área comercial com várias lojas ao redor. Calçada estreita. Algumas pessoas paradas conversando à direita.',
+      'Passando por uma praça arborizada à esquerda. Sons de pássaros. Ambiente tranquilo. Calçada ampla e livre.',
+      'Aproximando-se de um ponto de ônibus. Algumas pessoas aguardando. Fluxo constante de veículos na rua.',
+      'Região residencial silenciosa. Poucas pessoas na rua. Você pode ouvir latidos de cachorros ao longe.',
+      'Entrando em uma área mais movimentada. Música ambiente de alguma loja próxima. Cheiro de comida no ar.',
+    ];
+
+    // Define descrição inicial
+    const randomIndex = Math.floor(Math.random() * environmentDescriptions.length);
+    setCurrentEnvironmentDescription(environmentDescriptions[randomIndex]);
+
+    // Muda descrição periodicamente (a cada 12 segundos)
+    const interval = setInterval(() => {
+      const randomIndex = Math.floor(Math.random() * environmentDescriptions.length);
+      setCurrentEnvironmentDescription(environmentDescriptions[randomIndex]);
+    }, 12000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Simula movimento do usuário - atualiza distâncias dos estabelecimentos
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNearbyPlaces(prevPlaces => {
+        return prevPlaces.map(place => {
+          // Simula caminhada: reduz distância em 2 metros por segundo
+          let newDistance = place.distanceMeters - 2;
+          let newDirection = place.direction;
+
+          // Se passou pelo estabelecimento (distância < 0), ele fica para trás
+          if (newDistance < 0) {
+            newDistance = Math.abs(newDistance);
+            newDirection = 'atrás';
+          }
+
+          // Se o estabelecimento está muito para trás, reposiciona-o à frente
+          if (newDirection === 'atrás' && newDistance > 100) {
+            const directions: Array<'à esquerda' | 'à direita' | 'em frente'> = ['à esquerda', 'à direita', 'em frente'];
+            newDirection = directions[Math.floor(Math.random() * directions.length)];
+            newDistance = 150 + Math.random() * 100; // Nova distância entre 150-250m
+          }
+
+          // Alerta quando estiver muito próximo de um estabelecimento importante
+          if (newDistance < 10 && newDistance > 8 && place.direction !== 'atrás') {
+            if (audioEnabled) {
+              AudioFeedback.speak(`Chegando em ${place.name}. ${Math.round(newDistance)} metros ${newDirection}`);
+              toast.info(`📍 Chegando em ${place.name}`, {
+                description: `${place.type} - ${Math.round(newDistance)}m ${newDirection}`,
+                duration: 2000,
+              });
+            }
+          }
+
+          return {
+            ...place,
+            distanceMeters: newDistance,
+            direction: newDirection,
+          };
+        });
+      });
+    }, 1000); // Atualiza a cada segundo
+
+    return () => clearInterval(interval);
+  }, [audioEnabled]);
 
   // Simula detecção contínua de obstáculos e objetos
   useEffect(() => {
@@ -73,6 +173,7 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
         
         // Simula feedback sonoro
         if (audioEnabled) {
+          AudioFeedback.announceAlert(randomMessage.message);
           toast.error(`⚠️ ${randomMessage.message}`, {
             description: 'Cuidado!',
             duration: 3000,
@@ -134,32 +235,7 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
   // Função para feedback sonoro
   const speak = (text: string) => {
     if (!audioEnabled) return;
-    
-    if (!('speechSynthesis' in window)) {
-      console.error('Speech Synthesis API não disponível');
-      return;
-    }
-    
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
-    }
-    
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'pt-BR';
-    utterance.rate = 0.9;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
-    
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    
-    try {
-      window.speechSynthesis.speak(utterance);
-    } catch (error) {
-      console.error('Erro ao falar:', error);
-      setIsSpeaking(false);
-    }
+    AudioFeedback.speak(text);
   };
 
   return (
@@ -176,7 +252,19 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
             
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setAudioEnabled(!audioEnabled)}
+                onClick={() => {
+                  const newState = !audioEnabled;
+                  setAudioEnabled(newState);
+                  if (newState) {
+                    // Anuncia que o áudio foi ativado (mas só depois que a mudança for aplicada)
+                    setTimeout(() => {
+                      AudioFeedback.speak('Áudio ativado');
+                    }, 100);
+                  }
+                  toast.info(newState ? '🔊 Áudio ativado' : '🔇 Áudio desativado', {
+                    duration: 2000,
+                  });
+                }}
                 className={`p-3 rounded-lg transition-colors border-2 ${
                   audioEnabled 
                     ? 'bg-green-400 text-black border-green-400' 
@@ -187,7 +275,17 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
                 <Volume2 size={ICON_SIZES.md} />
               </button>
               <button
-                onClick={() => setHapticEnabled(!hapticEnabled)}
+                onClick={() => {
+                  const newState = !hapticEnabled;
+                  setHapticEnabled(newState);
+                  if (navigator.vibrate) {
+                    navigator.vibrate(newState ? [100, 50, 100] : 50);
+                  }
+                  AudioFeedback.announceAction(newState ? 'Vibração ativada' : 'Vibração desativada');
+                  toast.info(newState ? '📳 Vibração ativada' : '📵 Vibração desativada', {
+                    duration: 2000,
+                  });
+                }}
                 className={`p-3 rounded-lg transition-colors border-2 ${
                   hapticEnabled 
                     ? 'bg-green-400 text-black border-green-400' 
@@ -237,12 +335,15 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
               
               {/* Current Alert Overlay */}
               {currentAlert && (
-                <div className="absolute bottom-4 left-4 right-4 bg-red-600 text-white p-6 rounded-lg border-4 border-white shadow-2xl">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="text-red-600 text-2xl">!</span>
+                <div className="absolute bottom-4 left-4 right-4 bg-gradient-to-r from-red-600 via-red-500 to-red-600 text-white p-6 rounded-2xl border-4 border-yellow-300 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 bg-gradient-to-br from-yellow-300 to-yellow-400 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-pulse">
+                      <span className="text-red-600 text-3xl">⚠</span>
                     </div>
-                    <p className="flex-1 text-xl">⚠️ CUIDADO: {currentAlert}</p>
+                    <div className="flex-1">
+                      <p className="text-xs uppercase tracking-wider opacity-90 mb-1">Alerta de Segurança</p>
+                      <p className="text-lg">CUIDADO: {currentAlert}</p>
+                    </div>
                   </div>
                 </div>
               )}
@@ -273,20 +374,34 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
               {/* Descrição do Ambiente */}
               <Card className="bg-gradient-to-r from-purple-600 to-purple-700 border-4 border-purple-400 p-5">
                 <div className="flex items-start gap-4">
-                  <div className="w-14 h-14 bg-purple-500 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg border-2 border-white">
-                    <Eye size={ICON_SIZES.lg} className="text-white" />
+                  <div className="flex items-center justify-center flex-shrink-0">
+                    <Eye size={ICON_SIZES.md} className="text-white" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="text-white mb-2 text-lg">Descrição do Ambiente</h3>
                     <p className="text-white opacity-90">
-                      Você está em uma calçada larga com movimento moderado de pedestres. À sua frente há uma faixa de pedestres. 
-                      O clima está ensolarado e a visibilidade é boa.
+                      {currentEnvironmentDescription}
                     </p>
                   </div>
+
+                </div>
+              </Card>
+
+              {/* Estabelecimentos Próximos */}
+              <Card className="bg-neutral-900 border-4 border-white p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="flex items-center gap-3 text-lg text-white">
+                    <Store size={ICON_SIZES.md} className="text-blue-400" />
+                    Estabelecimentos Próximos
+                  </h3>
                   <Button
                     onClick={() => {
-                      const description = "Você está em uma calçada larga com movimento moderado de pedestres. À sua frente há uma faixa de pedestres. O clima está ensolarado e a visibilidade é boa.";
-                      speak(description);
+                      const announcement = nearbyPlaces
+                        .filter(p => p.direction !== 'atrás')
+                        .sort((a, b) => a.distanceMeters - b.distanceMeters)
+                        .map(p => `${p.name}, ${p.type}, ${Math.round(p.distanceMeters)} metros ${p.direction}`)
+                        .join('. ');
+                      speak(announcement);
                       if (hapticEnabled && navigator.vibrate) {
                         navigator.vibrate(50);
                       }
@@ -297,48 +412,49 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement }: 
                     <Volume2 size={ICON_SIZES.md} />
                   </Button>
                 </div>
-              </Card>
-
-              {/* Estabelecimentos Próximos */}
-              <Card className="bg-neutral-900 border-4 border-white p-5">
-                <h3 className="mb-4 flex items-center gap-3 text-lg text-white">
-                  <Store size={ICON_SIZES.md} className="text-blue-400" />
-                  Estabelecimentos Próximos
-                </h3>
                 <div className="space-y-3">
-                  {[
-                    { name: 'Farmácia São Paulo', distance: '5m à esquerda', type: 'Farmácia' },
-                    { name: 'Padaria Bella Vista', distance: '12m à direita', type: 'Padaria' },
-                    { name: 'Supermercado Preço Bom', distance: '25m em frente', type: 'Supermercado' },
-                    { name: 'Banco do Brasil', distance: '30m à esquerda', type: 'Banco' },
-                    { name: 'Café e Companhia', distance: '40m à direita', type: 'Café' },
-                  ].map((place, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 bg-neutral-800 border-3 border-neutral-600 rounded-lg">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-white truncate mb-2 text-base">{place.name}</p>
-                        <div className="flex gap-2 items-center flex-wrap">
-                          <Badge className="bg-blue-600 text-white border-0 px-3 py-1 text-base">
-                            {place.type}
-                          </Badge>
-                          <span className="text-white opacity-70 text-base">{place.distance}</span>
+                  {nearbyPlaces
+                    .filter(p => p.direction !== 'atrás')
+                    .sort((a, b) => a.distanceMeters - b.distanceMeters)
+                    .map((place, index) => {
+                      const distanceText = `${Math.round(place.distanceMeters)}m ${place.direction}`;
+                      return (
+                        <div key={index} className="flex items-center justify-between p-4 bg-neutral-800 border-3 border-neutral-600 rounded-lg">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-white truncate mb-2 text-base">{place.name}</p>
+                            <div className="flex gap-2 items-center flex-wrap">
+                              <Badge className="bg-blue-600 text-white border-0 px-3 py-1 text-base">
+                                {place.type}
+                              </Badge>
+                              <span className="text-white opacity-70 text-base">{distanceText}</span>
+                            </div>
+                          </div>
+                          <Button
+                            onClick={() => {
+                              if (onNavigateToPlace) {
+                                onNavigateToPlace({
+                                  name: place.name,
+                                  address: place.type,
+                                  distance: distanceText
+                                });
+                                toast.success('Navegação Iniciada', {
+                                  description: `Guiando para ${place.name}`,
+                                  duration: 3000,
+                                });
+                                if (hapticEnabled && navigator.vibrate) {
+                                  navigator.vibrate([100, 50, 100]);
+                                }
+                              }
+                            }}
+                            size="lg"
+                            variant="outline"
+                            className="bg-green-600 hover:bg-green-500 border-3 border-green-400 text-white flex-shrink-0 ml-3 p-4"
+                          >
+                            <Navigation size={ICON_SIZES.md} />
+                          </Button>
                         </div>
-                      </div>
-                      <Button
-                        onClick={() => {
-                          const announcement = `${place.name}, ${place.type}, ${place.distance}`;
-                          speak(announcement);
-                          if (hapticEnabled && navigator.vibrate) {
-                            navigator.vibrate(50);
-                          }
-                        }}
-                        size="lg"
-                        variant="outline"
-                        className="bg-blue-600 hover:bg-blue-500 border-3 border-blue-400 text-white flex-shrink-0 ml-3 p-4"
-                      >
-                        <Volume2 size={ICON_SIZES.md} />
-                      </Button>
-                    </div>
-                  ))}
+                      );
+                    })}
                 </div>
               </Card>
             </TabsContent>

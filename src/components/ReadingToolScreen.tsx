@@ -5,6 +5,7 @@ import { Card } from './ui/card';
 import { ArrowLeft, Camera, Volume2, CheckCircle2, ScanLine, Upload, Power, Mic } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
 import { Switch } from './ui/switch';
+import { AudioFeedback } from './AudioFeedback';
 
 type ReadingTool = 'quick-text' | 'full-document' | 'money' | 'package';
 
@@ -98,6 +99,13 @@ export function ReadingToolScreen({ tool, onBack }: ReadingToolScreenProps) {
   
   const config = toolConfig[tool];
 
+  // Instruções ao entrar na tela
+  useEffect(() => {
+    setTimeout(() => {
+      AudioFeedback.speak(`${config.name}. ${config.instruction}`);
+    }, 500);
+  }, []);
+
   // Simula detecção contínua em tempo real (como Google Lens)
   useEffect(() => {
     if (!isScanning || isCaptured || !autoDetectionEnabled) return;
@@ -150,6 +158,9 @@ export function ReadingToolScreen({ tool, onBack }: ReadingToolScreenProps) {
       
       // Simula leitura em voz alta
       setIsReading(true);
+      AudioFeedback.announceSuccess('Capturado com sucesso. Lendo em voz alta');
+      AudioFeedback.speak(detectedResult);
+      
       toast.success('✅ Capturado com sucesso', {
         description: 'Iniciando leitura em voz alta...',
         duration: 3000,
@@ -169,6 +180,7 @@ export function ReadingToolScreen({ tool, onBack }: ReadingToolScreenProps) {
     setDetectedItems([]);
     setIsScanning(true);
     setUploadedImage(null);
+    AudioFeedback.announceAction('Detecção automática reativada. Aponte a câmera para detectar novamente');
     
     toast.info('🔍 Detecção automática reativada', {
       duration: 2000,

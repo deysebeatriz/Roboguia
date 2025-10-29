@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { BottomNavMenu } from './BottomNavMenu';
@@ -11,6 +12,7 @@ import {
   Mic,
 } from 'lucide-react';
 import { ICON_SIZES } from './DesignSystem';
+import { AudioFeedback } from './AudioFeedback';
 
 type ReadingTool = 'quick-text' | 'full-document' | 'money' | 'package';
 
@@ -31,7 +33,7 @@ const tools = [
   },
   {
     id: 'quick-text' as ReadingTool,
-    name: 'Ler Texto Rápido',
+    name: 'Escanear Texto',
     icon: FileText,
     description: 'Leitura instantânea de placas, avisos e textos curtos',
     action: 'reading',
@@ -65,7 +67,17 @@ export function ToolsMenu({
   onOpenAIDescription,
   onOpenLocationManagement,
 }: ToolsMenuProps) {
+  // Anuncia as opções ao entrar na tela
+  useEffect(() => {
+    const toolsList = tools.map(t => t.name).join(', ');
+    setTimeout(() => {
+      AudioFeedback.speak(`Ferramentas disponíveis: ${toolsList}`);
+    }, 1000);
+  }, []);
+
   const handleToolSelect = (tool: typeof tools[number]) => {
+    AudioFeedback.announceAction(`Abrindo ${tool.name}`);
+    
     if (tool.action === 'reading') {
       onOpenReadingTool(tool.id as ReadingTool);
     } else if (tool.action === 'ai') {

@@ -3,10 +3,9 @@ import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Badge } from './ui/badge';
 import { BottomNavMenu } from './BottomNavMenu';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { Input } from './ui/input';
-import { Label } from './ui/label';
-import { MapPreview } from './MapPreview';
+import { AddLocationScreen } from './AddLocationScreen';
+import { EditLocationScreen } from './EditLocationScreen';
 import {
   ArrowLeft,
   MapPin,
@@ -17,7 +16,6 @@ import {
   Share2,
   Trash2,
   Navigation,
-  Mic,
   Loader2,
   Search,
   X as XIcon,
@@ -60,87 +58,36 @@ const searchableLocations = [
 
 export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToLocation }: LocationManagementScreenProps) {
   const [locations, setLocations] = useState<SavedLocation[]>(mockLocations);
-  const [activeView, setActiveView] = useState<'main' | 'list' | 'create-route' | 'virtual-explore'>('main');
-  const [isAddLocationOpen, setIsAddLocationOpen] = useState(false);
-  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
-  const [newLocationName, setNewLocationName] = useState('');
-  const [newLocationAddress, setNewLocationAddress] = useState('');
-  const [newLocationCoords, setNewLocationCoords] = useState({ lat: -23.5505, lng: -46.6333 }); // São Paulo default
+  const [activeView, setActiveView] = useState<'main' | 'list' | 'create-route' | 'virtual-explore' | 'add-location' | 'edit-location'>('main');
   
   // Search states
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SavedLocation[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   
-  // Edit location states
-  const [isEditLocationOpen, setIsEditLocationOpen] = useState(false);
+  // Edit location state
   const [editingLocation, setEditingLocation] = useState<SavedLocation | null>(null);
-  const [editLocationName, setEditLocationName] = useState('');
-  const [editLocationAddress, setEditLocationAddress] = useState('');
-  const [editLocationCoords, setEditLocationCoords] = useState({ lat: -23.5505, lng: -46.6333 });
 
   const handleAddCurrentLocation = () => {
-    // Simula detecção de localização
-    setIsDetectingLocation(true);
-    setIsAddLocationOpen(true);
-    
-    // Simula delay da detecção de GPS
-    setTimeout(() => {
-      // Gera endereço e coordenadas simuladas
-      const mockLocationsData = [
-        { address: 'Rua das Acácias, 234', lat: -23.5505, lng: -46.6333 },
-        { address: 'Av. dos Trabalhadores, 567', lat: -23.5489, lng: -46.6388 },
-        { address: 'Rua do Sol, 89', lat: -23.5558, lng: -46.6396 },
-        { address: 'Praça da Liberdade, 12', lat: -23.5475, lng: -46.6361 },
-        { address: 'Av. Central, 345', lat: -23.5533, lng: -46.6342 },
-        { address: 'Rua da Esperança, 678', lat: -23.5520, lng: -46.6380 },
-      ];
-      const randomLoc = mockLocationsData[Math.floor(Math.random() * mockLocationsData.length)];
-      setNewLocationAddress(randomLoc.address);
-      setNewLocationCoords({ lat: randomLoc.lat, lng: randomLoc.lng });
-      setIsDetectingLocation(false);
-      
-      toast.success('📍 Localização detectada', {
-        description: randomLoc.address,
-        duration: 3000,
-      });
-    }, 2000);
+    setActiveView('add-location');
   };
 
-  const handleSaveNewLocation = () => {
-    if (!newLocationName.trim()) {
-      toast.error('❌ Nome obrigatório', {
-        description: 'Por favor, dê um nome ao local',
-        duration: 2000,
-      });
-      return;
-    }
-
+  const handleSaveNewLocation = (location: { name: string; address: string }) => {
     const newLocation: SavedLocation = {
       id: Date.now().toString(),
-      name: newLocationName,
-      address: newLocationAddress,
+      name: location.name,
+      address: location.address,
       distance: '0 m',
     };
 
     setLocations(prev => [newLocation, ...prev]);
     
     toast.success('✅ Local salvo com sucesso!', {
-      description: `"${newLocationName}" foi adicionado aos seus locais`,
+      description: `"${location.name}" foi adicionado aos seus locais`,
       duration: 3000,
     });
 
-    // Reset form
-    setIsAddLocationOpen(false);
-    setNewLocationName('');
-    setNewLocationAddress('');
-  };
-
-  const handleCancelAddLocation = () => {
-    setIsAddLocationOpen(false);
-    setNewLocationName('');
-    setNewLocationAddress('');
-    setIsDetectingLocation(false);
+    setActiveView('main');
   };
 
   const handleNavigateToLocation = (location: SavedLocation) => {
@@ -189,49 +136,23 @@ export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToL
 
   const handleEditLocation = (location: SavedLocation) => {
     setEditingLocation(location);
-    setEditLocationName(location.name);
-    setEditLocationAddress(location.address);
-    // Gera coordenadas aleatórias próximas para simular
-    setEditLocationCoords({
-      lat: -23.5505 + (Math.random() - 0.5) * 0.02,
-      lng: -46.6333 + (Math.random() - 0.5) * 0.02
-    });
-    setIsEditLocationOpen(true);
+    setActiveView('edit-location');
   };
 
-  const handleSaveEditedLocation = () => {
-    if (!editLocationName.trim()) {
-      toast.error('❌ Nome obrigatório', {
-        description: 'Por favor, dê um nome ao local',
-        duration: 2000,
-      });
-      return;
-    }
-
-    if (!editingLocation) return;
-
+  const handleSaveEditedLocation = (location: { id: string; name: string; address: string }) => {
     setLocations(prev => prev.map(loc => 
-      loc.id === editingLocation.id 
-        ? { ...loc, name: editLocationName, address: editLocationAddress }
+      loc.id === location.id 
+        ? { ...loc, name: location.name, address: location.address }
         : loc
     ));
 
     toast.success('✅ Local atualizado!', {
-      description: `"${editLocationName}" foi atualizado com sucesso`,
+      description: `"${location.name}" foi atualizado com sucesso`,
       duration: 3000,
     });
 
-    setIsEditLocationOpen(false);
     setEditingLocation(null);
-    setEditLocationName('');
-    setEditLocationAddress('');
-  };
-
-  const handleCancelEdit = () => {
-    setIsEditLocationOpen(false);
-    setEditingLocation(null);
-    setEditLocationName('');
-    setEditLocationAddress('');
+    setActiveView('list');
   };
 
   const performSearch = async (query: string) => {
@@ -335,6 +256,30 @@ export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToL
     handleNavigateToLocation(location);
     handleClearSearch();
   };
+
+  // Add Location Screen
+  if (activeView === 'add-location') {
+    return (
+      <AddLocationScreen
+        onBack={() => setActiveView('main')}
+        onSave={handleSaveNewLocation}
+      />
+    );
+  }
+
+  // Edit Location Screen
+  if (activeView === 'edit-location' && editingLocation) {
+    return (
+      <EditLocationScreen
+        location={editingLocation}
+        onBack={() => {
+          setEditingLocation(null);
+          setActiveView('list');
+        }}
+        onSave={handleSaveEditedLocation}
+      />
+    );
+  }
 
   if (activeView === 'create-route') {
     return (
@@ -501,87 +446,6 @@ export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToL
             </p>
           </div>
         </div>
-
-        {/* Edit Location Dialog */}
-        <Dialog open={isEditLocationOpen} onOpenChange={setIsEditLocationOpen}>
-          <DialogContent className="bg-black border-4 border-white text-white max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="text-2xl text-white flex items-center gap-3">
-                <Edit className="text-blue-400" size={32} />
-                Editar Local
-              </DialogTitle>
-              <DialogDescription className="text-base text-white">
-                Modifique o nome ou endereço deste local
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-6 py-4">
-              <div className="space-y-3">
-                <Label htmlFor="edit-location-name" className="text-base text-white">
-                  Nome do Local *
-                </Label>
-                <Input
-                  id="edit-location-name"
-                  value={editLocationName}
-                  onChange={(e) => setEditLocationName(e.target.value)}
-                  placeholder="Ex: Padaria favorita"
-                  className="bg-neutral-900 border-4 border-white text-white text-base py-6 px-4 placeholder:text-neutral-500"
-                  autoFocus
-                />
-              </div>
-
-              <div className="space-y-3">
-                <Label htmlFor="edit-location-address" className="text-base text-white">
-                  Endereço
-                </Label>
-                <Input
-                  id="edit-location-address"
-                  value={editLocationAddress}
-                  onChange={(e) => setEditLocationAddress(e.target.value)}
-                  placeholder="Ex: Rua das Flores, 123"
-                  className="bg-neutral-900 border-4 border-white text-white text-base py-6 px-4 placeholder:text-neutral-500"
-                />
-              </div>
-
-              <div className="bg-yellow-400 border-4 border-yellow-500 rounded-lg p-4">
-                <p className="text-black text-sm">
-                  💡 As coordenadas GPS deste local permanecerão as mesmas
-                </p>
-              </div>
-
-              {/* Maps Preview */}
-              <div className="space-y-3">
-                <Label className="text-base text-white">
-                  Localização no Mapa
-                </Label>
-                <div className="border-4 border-white rounded-lg overflow-hidden">
-                  <MapPreview
-                    latitude={editLocationCoords.lat}
-                    longitude={editLocationCoords.lng}
-                    label={editLocationAddress}
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <Button
-                  onClick={handleCancelEdit}
-                  variant="outline"
-                  className="flex-1 bg-neutral-900 border-4 border-white text-white hover:bg-white hover:text-black py-6 text-base"
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  onClick={handleSaveEditedLocation}
-                  className="flex-1 bg-blue-600 hover:bg-blue-500 border-4 border-blue-400 text-white py-6 text-base"
-                >
-                  <Edit className="mr-2" size={20} />
-                  Salvar Alterações
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
       </div>
     );
   }
@@ -594,14 +458,6 @@ export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToL
           <div>
             <h1 className="text-3xl">Meus Locais e Rotas</h1>
           </div>
-          <Button
-            onClick={onBack}
-            variant="ghost"
-            className="gap-2 bg-transparent border-0 text-white hover:bg-white/30 hover:text-white px-6 py-6 text-lg"
-          >
-            <ArrowLeft size={24} />
-            Voltar
-          </Button>
         </div>
 
         {/* Search Bar */}
@@ -827,100 +683,6 @@ export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToL
         onCameraClick={() => onBack()}
         onLocationsClick={() => {}}
       />
-
-      {/* Add Location Dialog */}
-      <Dialog open={isAddLocationOpen} onOpenChange={setIsAddLocationOpen}>
-        <DialogContent className="bg-black border-4 border-white text-white max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-2xl text-white flex items-center gap-3">
-              <MapPin className="text-green-400" size={32} />
-              Adicionar Local Atual
-            </DialogTitle>
-            <DialogDescription className="text-base text-white">
-              {isDetectingLocation 
-                ? 'Detectando sua localização atual...'
-                : 'Dê um nome para este local e salve-o'
-              }
-            </DialogDescription>
-          </DialogHeader>
-
-          {isDetectingLocation ? (
-            <div className="py-12 flex flex-col items-center justify-center">
-              <Loader2 className="w-16 h-16 text-green-400 animate-spin mb-4" />
-              <p className="text-base text-white">Obtendo coordenadas GPS...</p>
-            </div>
-          ) : (
-            <div className="space-y-6 py-4">
-              {/* Location Name Input */}
-              <div className="space-y-3">
-                <Label htmlFor="location-name" className="text-base text-white">
-                  Nome do Local *
-                </Label>
-                <Input
-                  id="location-name"
-                  value={newLocationName}
-                  onChange={(e) => setNewLocationName(e.target.value)}
-                  placeholder="Ex: Padaria favorita"
-                  className="bg-neutral-900 border-4 border-white text-white text-base py-6 px-4 placeholder:text-neutral-500"
-                  autoFocus
-                />
-              </div>
-
-              {/* Address Display */}
-              <div className="space-y-3">
-                <Label htmlFor="location-address" className="text-base text-white">
-                  Endereço Detectado
-                </Label>
-                <Input
-                  id="location-address"
-                  value={newLocationAddress}
-                  onChange={(e) => setNewLocationAddress(e.target.value)}
-                  className="bg-neutral-900 border-4 border-white text-white text-base py-6 px-4"
-                />
-              </div>
-
-              {/* Info Badge */}
-              <div className="bg-yellow-400 border-4 border-yellow-500 rounded-lg p-4">
-                <p className="text-black text-sm">
-                  💡 Este local será salvo com sua posição GPS atual para navegação futura
-                </p>
-              </div>
-
-              {/* Maps Preview */}
-              <div className="space-y-3">
-                <Label className="text-base text-white">
-                  Localização no Mapa
-                </Label>
-                <div className="border-4 border-white rounded-lg overflow-hidden">
-                  <MapPreview
-                    latitude={newLocationCoords.lat}
-                    longitude={newLocationCoords.lng}
-                    label={newLocationAddress}
-                  />
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex gap-3 pt-2">
-                <Button
-                  onClick={handleCancelAddLocation}
-                  variant="outline"
-                  className="flex-1 bg-neutral-900 border-4 border-white text-white hover:bg-white hover:text-black py-6 text-base"
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  onClick={handleSaveNewLocation}
-                  className="flex-1 bg-green-600 hover:bg-green-500 border-4 border-green-400 text-white py-6 text-base"
-                >
-                  <MapPin className="mr-2" size={20} />
-                  Salvar Local
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
