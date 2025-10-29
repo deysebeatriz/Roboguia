@@ -323,7 +323,7 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
       </div>
 
       {/* Fixed Upload Button */}
-      <div className="fixed bottom-6 right-6">
+      <div className="fixed bottom-5 right-8">
         <label className="cursor-pointer">
           <input
             type="file"
@@ -331,7 +331,7 @@ export function AIDescriptionScreen({ onBack }: AIDescriptionScreenProps) {
             onChange={handleFileUpload}
             className="hidden"
           />
-          <div className="bg-purple-600 hover:bg-purple-500 text-white p-5 rounded-full border-4 border-white shadow-2xl transition-colors">
+          <div className="w-16 h-16 bg-purple-600 hover:bg-purple-500 text-white rounded-full flex items-center justify-center border-4 border-white shadow-2xl transition-colors">
             <Upload size={32} />
           </div>
         </label>

@@ -64,6 +64,14 @@ export function GlobalVoiceButton({ onCommand }: GlobalVoiceButtonProps) {
             description: 'Tente novamente',
             duration: 2000,
           });
+        } else if (event.error === 'not-allowed') {
+          toast.error('🎤 Permissão de microfone negada', {
+            description: 'Permita o acesso ao microfone nas configurações',
+            duration: 4000,
+          });
+        } else if (event.error === 'aborted') {
+          // Ignorar erros de cancelamento silencioso
+          return;
         } else {
           toast.error('❌ Erro ao ouvir', {
             description: 'Tente novamente',
@@ -80,7 +88,7 @@ export function GlobalVoiceButton({ onCommand }: GlobalVoiceButtonProps) {
     }
   }, [onCommand]);
 
-  const handleClick = () => {
+  const handleClick = async () => {
     if (!recognition) {
       toast.error('❌ Reconhecimento de voz indisponível', {
         description: 'Seu navegador não suporta esta funcionalidade',
@@ -92,14 +100,36 @@ export function GlobalVoiceButton({ onCommand }: GlobalVoiceButtonProps) {
     if (isListening) {
       recognition.stop();
     } else {
+      // Tentar verificar permissão antes de iniciar
       try {
+        if ('permissions' in navigator) {
+          const permissionStatus = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+          
+          if (permissionStatus.state === 'denied') {
+            toast.error('🎤 Permissão de microfone negada', {
+              description: 'Permita o acesso ao microfone nas configurações do navegador',
+              duration: 5000,
+            });
+            return;
+          }
+        }
+        
         recognition.start();
-      } catch (error) {
+      } catch (error: any) {
         console.error('Erro ao iniciar reconhecimento:', error);
-        toast.error('❌ Erro ao ativar microfone', {
-          description: 'Verifique as permissões',
-          duration: 3000,
-        });
+        
+        // Tratamento específico para erro de permissão
+        if (error.name === 'NotAllowedError' || error.message?.includes('not-allowed')) {
+          toast.error('🎤 Permissão de microfone necessária', {
+            description: 'Permita o acesso ao microfone quando solicitado',
+            duration: 5000,
+          });
+        } else {
+          toast.error('❌ Erro ao ativar microfone', {
+            description: 'Verifique as permissões do navegador',
+            duration: 3000,
+          });
+        }
       }
     }
   };

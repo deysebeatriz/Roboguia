@@ -2,8 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Badge } from './ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { Mic, AlertTriangle, ArrowUp, ArrowRight, ArrowLeft, MapPin, X, Volume2, List, Compass } from 'lucide-react';
+import { Mic, AlertTriangle, ArrowUp, ArrowRight, ArrowLeft, MapPin, X, Volume2 } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
 import { ICON_SIZES } from './DesignSystem';
 import { AudioFeedback } from './AudioFeedback';
@@ -65,33 +64,40 @@ const navigationSteps = [
 const contextualEvents = {
   walking: [
     { message: 'Pessoa caminhando à esquerda', type: 'info' as const, alertType: 'info' as const, alert: 'Pessoa à esquerda', probability: 0.3 },
-    { message: 'Poste detectado à direita', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Poste à direita', probability: 0.2 },
-    { message: 'Caminho livre', type: 'info' as const, alertType: null, alert: null, probability: 0.5 },
-    { message: 'Banco no caminho', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Banco à frente', probability: 0.15 },
+    { message: 'Poste detectado à direita', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Poste à direita - Desvie!', probability: 0.25 },
+    { message: 'Caminho livre', type: 'info' as const, alertType: null, alert: null, probability: 0.4 },
+    { message: 'Banco no caminho', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Banco no caminho - Desvie!', probability: 0.2 },
     { message: 'Árvore à direita', type: 'info' as const, alertType: null, alert: null, probability: 0.3 },
-    { message: 'Ciclista passando à esquerda', type: 'info' as const, alertType: 'info' as const, alert: 'Ciclista à esquerda', probability: 0.25 },
-    { message: 'Lixeira detectada à direita', type: 'info' as const, alertType: null, alert: null, probability: 0.2 },
+    { message: 'Ciclista passando à esquerda', type: 'info' as const, alertType: 'warning' as const, alert: 'Atenção! Ciclista à esquerda', probability: 0.25 },
+    { message: 'Lixeira detectada à direita', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Cuidado! Lixeira à direita', probability: 0.2 },
     { message: 'Cachorro com dono à direita', type: 'info' as const, alertType: 'info' as const, alert: 'Cachorro à direita', probability: 0.2 },
     { message: 'Placa de sinalização à frente', type: 'info' as const, alertType: null, alert: null, probability: 0.25 },
     { message: 'Banca de jornal à esquerda', type: 'info' as const, alertType: null, alert: null, probability: 0.15 },
+    { message: 'Buraco na calçada à frente', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Buraco à frente - Pare!', probability: 0.15 },
+    { message: 'Obstáculo baixo detectado', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Obstáculo baixo - Cuidado!', probability: 0.18 },
+    { message: 'Desnível na calçada', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Desnível no chão', probability: 0.22 },
+    { message: 'Galho de árvore baixo', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Galho baixo à frente - Abaixe!', probability: 0.12 },
   ],
   approaching_turn: [
     { message: 'Esquina detectada à frente', type: 'info' as const, alertType: 'info' as const, alert: 'Aproximando de uma esquina', probability: 0.8 },
     { message: 'Prepare para atravessar', type: 'info' as const, alertType: 'warning' as const, alert: 'Atenção! Atravessamento à frente', probability: 0.6 },
     { message: 'Semáforo de pedestres à frente', type: 'info' as const, alertType: 'info' as const, alert: 'Semáforo detectado', probability: 0.5 },
     { message: 'Rebaixamento de calçada detectado', type: 'info' as const, alertType: 'info' as const, alert: 'Acesso para travessia à frente', probability: 0.4 },
+    { message: 'Orelhão na esquina', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Cuidado! Orelhão à direita', probability: 0.2 },
   ],
   before_turn: [
-    { message: 'Meio-fio detectado', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Meio-fio detectado', probability: 0.7 },
+    { message: 'Meio-fio detectado', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Meio-fio à frente - Pare!', probability: 0.7 },
     { message: 'Faixa de pedestres à frente', type: 'info' as const, alertType: 'info' as const, alert: 'Faixa de pedestres detectada', probability: 0.5 },
     { message: 'Esquina com rampa de acesso', type: 'info' as const, alertType: 'info' as const, alert: 'Rampa de acesso disponível', probability: 0.4 },
     { message: 'Estabelecimento comercial na esquina', type: 'info' as const, alertType: null, alert: null, probability: 0.6 },
+    { message: 'Placa de obras na calçada', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Placa de obras - Desvie!', probability: 0.25 },
   ],
   turning: [
     { message: 'Virando na esquina', type: 'info' as const, alertType: null, alert: null, probability: 0.4 },
-    { message: 'Veículo parado próximo', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Veículo próximo', probability: 0.3 },
-    { message: 'Motocicleta à direita', type: 'info' as const, alertType: 'warning' as const, alert: 'Cuidado! Motocicleta à direita', probability: 0.25 },
-    { message: 'Bueiro na calçada', type: 'obstacle' as const, alertType: 'warning' as const, alert: 'Atenção! Bueiro na calçada', probability: 0.2 },
+    { message: 'Veículo parado próximo', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Veículo próximo - Cuidado!', probability: 0.35 },
+    { message: 'Motocicleta à direita', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Motocicleta à direita!', probability: 0.3 },
+    { message: 'Bueiro na calçada', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Bueiro aberto - Desvie!', probability: 0.25 },
+    { message: 'Entulho na calçada', type: 'obstacle' as const, alertType: 'danger' as const, alert: 'PERIGO! Entulho no caminho!', probability: 0.2 },
   ],
   arriving: [
     { message: 'Entrada do local à frente', type: 'info' as const, alertType: 'info' as const, alert: 'Entrada detectada à frente', probability: 0.9 },
@@ -203,12 +209,15 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
           ...prev.slice(0, 4)
         ]);
         
+        // Anuncia a detecção por áudio (sem interromper instruções principais)
+        speak(randomEvent.message, false);
+        
         // Adiciona alerta dinâmico se necessário
         if (randomEvent.alert && randomEvent.alertType) {
           addAlert(randomEvent.alert, randomEvent.alertType);
         }
       }
-    }, Math.random() * 3000 + 2000); // Intervalo variável entre 2-5 segundos
+    }, Math.random() * 1000 + 1000); // Intervalo variável entre 1-2 segundos
 
     return () => {
       clearInterval(detectionInterval);
@@ -282,7 +291,7 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
         
         return newDistance;
       });
-    }, 3000); // Atualiza a cada 3 segundos para navegação mais dinâmica
+    }, 1000); // Atualiza a cada 1 segundo para instruções mais frequentes
 
     return () => clearInterval(progressInterval);
   }, [destination, hasArrived, audioEnabled]);
@@ -477,116 +486,92 @@ export function ActiveNavigationScreen({ destination, onCancel }: ActiveNavigati
 
         {/* Main Navigation Content */}
         {destination && (
-          <Tabs defaultValue="navigation" className="w-full">
-            <TabsList className="w-full bg-neutral-900 border-2 border-white p-1">
-              <TabsTrigger 
-                value="navigation" 
-                className="flex-1 data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white border-2 border-transparent data-[state=active]:border-blue-400"
-              >
-                <Compass size={ICON_SIZES.sm} className="mr-1" />
-                Navegação
-              </TabsTrigger>
-              <TabsTrigger 
-                value="detections" 
-                className="flex-1 data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white border-2 border-transparent data-[state=active]:border-blue-400"
-              >
-                <List size={ICON_SIZES.sm} className="mr-1" />
-                Detecções
-              </TabsTrigger>
-            </TabsList>
-
-            {/* Tab: Navigation */}
-            <TabsContent value="navigation" className="space-y-4 mt-4">
-              {/* Destination Card - Compact */}
-              <Card className={`${hasArrived ? 'bg-gradient-to-br from-green-600 to-green-700 border-4 border-green-300' : 'bg-neutral-900 border-4 border-white'} p-4 transition-all duration-500`}>
-                <div className="flex gap-3">
-                  {/* Icon */}
-                  <div className={`w-12 h-12 rounded-lg ${hasArrived ? 'bg-gradient-to-br from-green-500 to-green-700' : 'bg-gradient-to-br from-teal-500 to-teal-700'} flex items-center justify-center flex-shrink-0`}>
-                    <MapPin size={24} className="text-white" />
-                  </div>
-                  
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-white mb-1">{destination.name}</h3>
-                    <p className="text-neutral-400 text-sm mb-2">{destination.address}</p>
-                  </div>
-                  
-                  {/* Badges */}
-                  <div className="flex flex-col gap-2 flex-shrink-0">
-                    <Badge variant="outline" className="bg-yellow-400 border-0 text-black text-xs px-2 py-0.5">
-                      {remainingDistance}
-                    </Badge>
-                    <Badge variant="outline" className="bg-blue-400 border-0 text-black text-xs px-2 py-0.5">
-                      ⏱️ {estimatedTime}
-                    </Badge>
-                  </div>
+          <div className="space-y-4">
+            {/* Destination Card - Compact */}
+            <Card className={`${hasArrived ? 'bg-gradient-to-br from-green-600 to-green-700 border-4 border-green-300' : 'bg-neutral-900 border-4 border-white'} p-4 transition-all duration-500`}>
+              <div className="flex gap-3">
+                {/* Icon */}
+                <div className={`w-12 h-12 rounded-lg ${hasArrived ? 'bg-gradient-to-br from-green-500 to-green-700' : 'bg-gradient-to-br from-teal-500 to-teal-700'} flex items-center justify-center flex-shrink-0`}>
+                  <MapPin size={24} className="text-white" />
                 </div>
-              </Card>
-
-              {/* Camera View - Compact */}
-              <Card className="bg-neutral-900 border-2 border-white overflow-hidden">
-                <div className="aspect-video relative">
-                  <img
-                    src="https://images.unsplash.com/photo-1654719207981-26be39178c6e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjaXR5JTIwc3RyZWV0JTIwc2lkZXdhbGt8ZW58MXx8fHwxNzYxNjc3OTQ2fDA&ixlib=rb-4.1.0&q=80&w=1080"
-                    alt="Visualização da câmera"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 border-2 border-dashed border-yellow-400 m-3 rounded-lg pointer-events-none" />
-                  <Badge className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/90 text-white border-2 border-white px-3 py-1">
-                    📹 Câmera Ativa
+                
+                {/* Content */}
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-white mb-1">{destination.name}</h3>
+                  <p className="text-neutral-400 text-sm mb-2">{destination.address}</p>
+                </div>
+                
+                {/* Badges */}
+                <div className="flex flex-col gap-2 flex-shrink-0">
+                  <Badge variant="outline" className="bg-yellow-400 border-0 text-black text-xs px-2 py-0.5">
+                    {remainingDistance}
+                  </Badge>
+                  <Badge variant="outline" className="bg-blue-400 border-0 text-black text-xs px-2 py-0.5">
+                    ⏱️ {estimatedTime}
                   </Badge>
                 </div>
-              </Card>
+              </div>
+            </Card>
 
-              {/* Direction Card - Modern & Compact */}
-              <Card className={`${hasArrived ? 'bg-gradient-to-r from-green-600 to-green-700 border-2 border-green-400' : 'bg-gradient-to-r from-blue-600 to-blue-700 border-2 border-blue-400'} p-4 transition-all duration-500`}>
-                <div className="flex items-center gap-3">
-                  <div className={`w-16 h-16 ${hasArrived ? 'bg-green-500' : 'bg-blue-500'} rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg transition-all duration-500`}>
-                    {hasArrived ? (
-                      <span className="text-3xl">🎉</span>
-                    ) : (
-                      <DirectionArrow />
+            {/* Camera View with Direction Overlay */}
+            <Card className="bg-neutral-900 border-2 border-white overflow-hidden">
+              <div className="aspect-[9/16] relative">
+                <img
+                  src="https://images.unsplash.com/photo-1654719207981-26be39178c6e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjaXR5JTIwc3RyZWV0JTIwc2lkZXdhbGt8ZW58MXx8fHwxNzYxNjc3OTQ2fDA&ixlib=rb-4.1.0&q=80&w=1080"
+                  alt="Visualização da câmera"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 border-2 border-dashed border-yellow-400 m-2 rounded-lg pointer-events-none" />
+                <Badge className="absolute top-3 left-1/2 -translate-x-1/2 bg-black/90 text-white border-2 border-white px-3 py-1">
+                  📹 Câmera Ativa
+                </Badge>
+                
+                {/* Direction Card - Inside Camera */}
+                <div className="absolute bottom-0 left-0 right-0 p-2">
+                  <Card className={`${hasArrived ? 'bg-gradient-to-r from-green-600 to-green-700 border-2 border-green-400' : 'bg-gradient-to-r from-blue-600 to-blue-700 border-2 border-blue-400'} p-3 transition-all duration-500`}>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-14 h-14 ${hasArrived ? 'bg-green-500' : 'bg-blue-500'} rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg transition-all duration-500`}>
+                        {hasArrived ? (
+                          <span className="text-3xl">🎉</span>
+                        ) : (
+                          <DirectionArrow />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white">{currentDirection}</p>
+                      </div>
+                    </div>
+                  </Card>
+                </div>
+              </div>
+            </Card>
+
+            {/* Detections Log */}
+            <Card className="bg-neutral-900 border-3 border-white p-4">
+              <h3 className="mb-3 flex items-center gap-2 text-white">
+                <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                Detecções em Tempo Real  
+              </h3>
+              <div className="space-y-2">
+                {detections.map((detection) => (
+                  <div
+                    key={detection.id}
+                    className="flex items-start gap-2 p-2 bg-black border-2 border-neutral-700 rounded-lg"
+                  >
+                    <span className="text-yellow-400 flex-shrink-0 mt-0.5">
+                      {detection.time}
+                    </span>
+                    <p className="flex-1 text-white">{detection.message}</p>
+                    {detection.type === 'obstacle' && (
+                      <Badge variant="outline" className="bg-red-600 text-white border-red-400 flex-shrink-0 px-1.5 py-0">
+                        !
+                      </Badge>
                     )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white">{currentDirection}</p>
-                  </div>
-                </div>
-              </Card>
-
-
-            </TabsContent>
-
-            {/* Tab: Detections */}
-            <TabsContent value="detections" className="space-y-3 mt-4">
-              <Card className="bg-neutral-900 border-3 border-white p-4">
-                <h3 className="mb-3 flex items-center gap-2 text-white">
-                  <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-                  Detecções em Tempo Real  
-                </h3>
-                <div className="space-y-2">
-                  {detections.map((detection) => (
-                    <div
-                      key={detection.id}
-                      className="flex items-start gap-2 p-2 bg-black border-2 border-neutral-700 rounded-lg"
-                    >
-                      <span className="text-yellow-400 flex-shrink-0 mt-0.5">
-                        {detection.time}
-                      </span>
-                      <p className="flex-1 text-white">{detection.message}</p>
-                      {detection.type === 'obstacle' && (
-                        <Badge variant="outline" className="bg-red-600 text-white border-red-400 flex-shrink-0 px-1.5 py-0">
-                          !
-                        </Badge>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </Card>
-
-
-            </TabsContent>
-          </Tabs>
+                ))}
+              </div>
+            </Card>
+          </div>
         )}
       </div>
     </div>

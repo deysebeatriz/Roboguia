@@ -2,9 +2,8 @@ import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Card } from './ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { BottomNavMenu } from './BottomNavMenu';
-import { Mic, Camera, Volume2, Vibrate, Menu, Eye, List, Store, Navigation } from 'lucide-react';
+import { Mic, Camera, Volume2, Vibrate, Menu, Eye, List, Store, Navigation, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
 import { ICON_SIZES } from './DesignSystem';
 import { AudioFeedback } from './AudioFeedback';
@@ -17,6 +16,13 @@ type ExplorationEvent = {
   message: string;
   type: 'obstacle' | 'object' | 'person' | 'info';
   priority: 'high' | 'low';
+};
+
+type Alert = {
+  id: string;
+  message: string;
+  type: 'danger' | 'warning' | 'info';
+  timestamp: number;
 };
 
 type Place = {
@@ -33,12 +39,13 @@ type MainCameraScreenProps = {
 };
 
 export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement, onNavigateToPlace }: MainCameraScreenProps) {
-  const [isListening, setIsListening] = useState(false);
-  const [events, setEvents] = useState<ExplorationEvent[]>([]);
-  const [currentAlert, setCurrentAlert] = useState<string | null>(null);
+  const [events, setEvents] = useState<ExplorationEvent[]>([
+    { id: '1', time: '14:32', message: 'Pessoa caminhando à direita', type: 'person', priority: 'low' },
+    { id: '2', time: '14:31', message: 'Calçada livre à frente', type: 'info', priority: 'low' },
+  ]);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [hapticEnabled, setHapticEnabled] = useState(true);
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const [currentEnvironmentDescription, setCurrentEnvironmentDescription] = useState('');
   const [nearbyPlaces, setNearbyPlaces] = useState<Place[]>([
     { name: 'Farmácia São Paulo', type: 'Farmácia', distanceMeters: 50, direction: 'à esquerda' },
@@ -56,9 +63,42 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement, on
   // Anuncia a tela principal ao entrar
   useEffect(() => {
     setTimeout(() => {
-      AudioFeedback.speak('Tela principal. Câmera ativa. Explore ao seu redor com as abas de visualização');
+      AudioFeedback.speak('Tela principal. Câmera ativa. Explore ao seu redor');
     }, 500);
   }, []);
+
+  // Função para adicionar alerta dinâmico
+  const addAlert = (message: string, type: 'danger' | 'warning' | 'info', duration: number = 5000) => {
+    const alertId = Date.now().toString();
+    const newAlert: Alert = {
+      id: alertId,
+      message,
+      type,
+      timestamp: Date.now()
+    };
+    
+    setAlerts(prev => [...prev, newAlert]);
+    
+    // Feedback sonoro com interrupção baseada no tipo
+    const interrupt = type === 'danger';
+    if (audioEnabled) {
+      AudioFeedback.speak(message, { interrupt });
+    }
+    
+    // Vibração tátil
+    if (hapticEnabled && navigator.vibrate) {
+      if (type === 'danger') {
+        navigator.vibrate([200, 100, 200]); // Padrão mais intenso
+      } else if (type === 'warning') {
+        navigator.vibrate(100);
+      }
+    }
+    
+    // Remove o alerta após a duração
+    setTimeout(() => {
+      setAlerts(prev => prev.filter(alert => alert.id !== alertId));
+    }, duration);
+  };
 
   // Descrições dinâmicas do ambiente
   useEffect(() => {
@@ -110,13 +150,7 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement, on
 
           // Alerta quando estiver muito próximo de um estabelecimento importante
           if (newDistance < 10 && newDistance > 8 && place.direction !== 'atrás') {
-            if (audioEnabled) {
-              AudioFeedback.speak(`Chegando em ${place.name}. ${Math.round(newDistance)} metros ${newDirection}`);
-              toast.info(`📍 Chegando em ${place.name}`, {
-                description: `${place.type} - ${Math.round(newDistance)}m ${newDirection}`,
-                duration: 2000,
-              });
-            }
+            addAlert(`Chegando em ${place.name}. ${Math.round(newDistance)} metros ${newDirection}`, 'info', 3000);
           }
 
           return {
@@ -129,23 +163,29 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement, on
     }, 1000); // Atualiza a cada segundo
 
     return () => clearInterval(interval);
-  }, [audioEnabled]);
+  }, [audioEnabled, hapticEnabled]);
 
-  // Simula detecção contínua de obstáculos e objetos
+  // Simula detecção contínua de obstáculos e objetos (1-2 segundos)
   useEffect(() => {
     const obstacleMessages = [
-      { message: 'Degrau à frente', type: 'obstacle' as const, priority: 'high' as const },
-      { message: 'Poste à direita', type: 'obstacle' as const, priority: 'high' as const },
-      { message: 'Buraco no chão', type: 'obstacle' as const, priority: 'high' as const },
+      { message: 'Degrau à frente', type: 'obstacle' as const, priority: 'high' as const, alert: 'PERIGO! Degrau à frente - Cuidado!', alertType: 'danger' as const },
+      { message: 'Poste à direita', type: 'obstacle' as const, priority: 'high' as const, alert: 'PERIGO! Poste à direita - Desvie!', alertType: 'danger' as const },
+      { message: 'Buraco no chão', type: 'obstacle' as const, priority: 'high' as const, alert: 'PERIGO! Buraco no chão - Pare!', alertType: 'danger' as const },
+      { message: 'Obstáculo baixo à frente', type: 'obstacle' as const, priority: 'high' as const, alert: 'PERIGO! Obstáculo baixo - Atenção!', alertType: 'danger' as const },
+      { message: 'Desnível na calçada', type: 'obstacle' as const, priority: 'high' as const, alert: 'Atenção! Desnível detectado', alertType: 'warning' as const },
     ];
 
     const explorationMessages = [
-      { message: 'Pessoa caminhando à esquerda', type: 'person' as const, priority: 'low' as const },
-      { message: 'Carro estacionado', type: 'object' as const, priority: 'low' as const },
-      { message: 'Porta à direita', type: 'object' as const, priority: 'low' as const },
-      { message: 'Árvore à esquerda', type: 'object' as const, priority: 'low' as const },
-      { message: 'Lixeira à direita', type: 'object' as const, priority: 'low' as const },
-      { message: 'Placa de sinalização', type: 'info' as const, priority: 'low' as const },
+      { message: 'Pessoa caminhando à esquerda', type: 'person' as const, priority: 'low' as const, alert: 'Pessoa à esquerda', alertType: 'info' as const },
+      { message: 'Carro estacionado', type: 'object' as const, priority: 'low' as const, alert: null, alertType: null },
+      { message: 'Porta à direita', type: 'object' as const, priority: 'low' as const, alert: null, alertType: null },
+      { message: 'Árvore à esquerda', type: 'object' as const, priority: 'low' as const, alert: null, alertType: null },
+      { message: 'Lixeira à direita', type: 'object' as const, priority: 'low' as const, alert: 'Lixeira à direita', alertType: 'info' as const },
+      { message: 'Placa de sinalização', type: 'info' as const, priority: 'low' as const, alert: null, alertType: null },
+      { message: 'Ciclista passando', type: 'person' as const, priority: 'low' as const, alert: 'Atenção! Ciclista passando', alertType: 'warning' as const },
+      { message: 'Calçada livre', type: 'info' as const, priority: 'low' as const, alert: null, alertType: null },
+      { message: 'Banco no caminho', type: 'obstacle' as const, priority: 'high' as const, alert: 'PERIGO! Banco no caminho - Desvie!', alertType: 'danger' as const },
+      { message: 'Cachorro à direita', type: 'object' as const, priority: 'low' as const, alert: 'Cachorro à direita', alertType: 'info' as const },
     ];
 
     const interval = setInterval(() => {
@@ -157,80 +197,31 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement, on
       const newEvent: ExplorationEvent = {
         id: Date.now().toString(),
         time,
-        ...randomMessage,
+        message: randomMessage.message,
+        type: randomMessage.type,
+        priority: randomMessage.priority,
       };
 
       setEvents(prev => [newEvent, ...prev.slice(0, 9)]);
 
-      // Alertas de alta prioridade
-      if (randomMessage.priority === 'high') {
-        setCurrentAlert(randomMessage.message);
-        
-        // Simula vibração
-        if (hapticEnabled && navigator.vibrate) {
-          navigator.vibrate([200, 100, 200]);
-        }
-        
-        // Simula feedback sonoro
-        if (audioEnabled) {
-          AudioFeedback.announceAlert(randomMessage.message);
-          toast.error(`⚠️ ${randomMessage.message}`, {
-            description: 'Cuidado!',
-            duration: 3000,
-          });
-        }
-        
-        setTimeout(() => setCurrentAlert(null), 5000);
-      } else if (audioEnabled && Math.random() > 0.7) {
-        // Narração ocasional de baixa prioridade
-        toast.info(randomMessage.message, {
-          duration: 2000,
-        });
+      // Alertas sonoros e visuais
+      if (randomMessage.alert && randomMessage.alertType) {
+        addAlert(randomMessage.alert, randomMessage.alertType, randomMessage.alertType === 'danger' ? 5000 : 3000);
       }
-    }, 3000);
+    }, Math.random() * 1000 + 1000); // Intervalo variável entre 1-2 segundos
 
     return () => clearInterval(interval);
   }, [audioEnabled, hapticEnabled]);
 
-  const handleVoiceCommand = () => {
-    setIsListening(true);
-    
-    toast.info('🎤 Escutando...', {
-      description: 'Diga "Onde estou?", "Procurar [objeto]", "Me guie para [local]" ou "Abrir menu"',
-      duration: 3000,
-    });
-    
-    setTimeout(() => {
-      setIsListening(false);
-      
-      // Simula diferentes comandos aleatórios para demonstração
-      const commands = [
-        {
-          type: 'location',
-          message: '📍 Você está na Rua Augusta, 123 - Consolação, São Paulo. Virado para o Norte. Próximo: Padaria Bella e Farmácia São Paulo.',
-        },
-        {
-          type: 'search',
-          message: '🔍 Procurando por banheiro... Gire a câmera lentamente.',
-        },
-        {
-          type: 'navigate',
-          message: '🧭 Guiando para Casa. Sinalizador de áudio ativado. Caminhe em frente.',
-        },
-      ];
-      
-      const randomCommand = commands[Math.floor(Math.random() * commands.length)];
-      
-      toast.success('Comando reconhecido', {
-        description: randomCommand.message,
-        duration: 6000,
-      });
-    }, 2000);
-  };
-
-  const handleOpenMenu = () => {
-    onOpenToolsMenu();
-  };
+  // Cleanup ao desmontar o componente
+  useEffect(() => {
+    return () => {
+      // Cancela qualquer fala ativa
+      AudioFeedback.stop();
+      // Limpa todos os alertas
+      setAlerts([]);
+    };
+  }, []);
 
   // Função para feedback sonoro
   const speak = (text: string) => {
@@ -239,262 +230,218 @@ export function MainCameraScreen({ onOpenToolsMenu, onOpenLocationManagement, on
   };
 
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col pb-20">
-      {/* Header with Menu and Status */}
-      <header className="p-4 border-b-4 border-white bg-black">
-        <div className="max-w-2xl mx-auto space-y-3">
-          {/* Top Row: Status and Settings */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-4 h-4 bg-green-400 rounded-full animate-pulse border-2 border-white" />
-              <span className="text-lg">Câmera Ativa</span>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  const newState = !audioEnabled;
-                  setAudioEnabled(newState);
-                  if (newState) {
-                    // Anuncia que o áudio foi ativado (mas só depois que a mudança for aplicada)
-                    setTimeout(() => {
-                      AudioFeedback.speak('Áudio ativado');
-                    }, 100);
-                  }
-                  toast.info(newState ? '🔊 Áudio ativado' : '🔇 Áudio desativado', {
-                    duration: 2000,
-                  });
-                }}
-                className={`p-3 rounded-lg transition-colors border-2 ${
-                  audioEnabled 
-                    ? 'bg-green-400 text-black border-green-400' 
-                    : 'bg-black text-white border-white'
-                }`}
-                aria-label="Toggle audio feedback"
+    <div className="min-h-screen bg-black text-white p-4 pb-20">
+      <div className="max-w-2xl mx-auto space-y-4">
+        
+        {/* Floating Alerts - Position Fixed at Top */}
+        {alerts.length > 0 && (
+          <div className="fixed top-4 left-4 right-4 z-50 max-w-2xl mx-auto space-y-2">
+            {alerts.map((alert) => (
+              <Card 
+                key={alert.id}
+                className={`
+                  ${alert.type === 'danger' ? 'bg-red-900 border-red-400' : ''}
+                  ${alert.type === 'warning' ? 'bg-yellow-900 border-yellow-400' : ''}
+                  ${alert.type === 'info' ? 'bg-green-900 border-green-400' : ''}
+                  border-3 p-3 animate-in slide-in-from-top-2 duration-300 shadow-2xl
+                `}
               >
-                <Volume2 size={ICON_SIZES.md} />
-              </button>
-              <button
-                onClick={() => {
-                  const newState = !hapticEnabled;
-                  setHapticEnabled(newState);
-                  if (navigator.vibrate) {
-                    navigator.vibrate(newState ? [100, 50, 100] : 50);
-                  }
-                  AudioFeedback.announceAction(newState ? 'Vibração ativada' : 'Vibração desativada');
-                  toast.info(newState ? '📳 Vibração ativada' : '📵 Vibração desativada', {
-                    duration: 2000,
-                  });
-                }}
-                className={`p-3 rounded-lg transition-colors border-2 ${
-                  hapticEnabled 
-                    ? 'bg-green-400 text-black border-green-400' 
-                    : 'bg-black text-white border-white'
-                }`}
-                aria-label="Toggle haptic feedback"
-              >
-                <Vibrate size={ICON_SIZES.md} />
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Camera View */}
-      <div className="flex-1 overflow-auto">
-        <div className="max-w-2xl mx-auto p-4 space-y-4">
-          
-          {/* Camera Viewport */}
-          <div className="relative bg-neutral-900 rounded-2xl overflow-hidden border-4 border-white">
-            <div className="aspect-[9/16] bg-neutral-900 relative">
-              {/* Imagem simulando câmera de navegação */}
-              <img
-                src="https://images.unsplash.com/photo-1654719207981-26be39178c6e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjaXR5JTIwc3RyZWV0JTIwc2lkZXdhbGt8ZW58MXx8fHwxNzYxNjc3OTQ2fDA&ixlib=rb-4.1.0&q=80&w=1080"
-                alt="Visualização da câmera"
-                className="w-full h-full object-cover"
-              />
-              
-              {/* Center Focus Frame */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-48 h-48 border-4 border-yellow-400 rounded-lg" />
-              </div>
-              
-              {/* Corners for AR-like feel */}
-              <div className="absolute top-4 left-4 w-12 h-12 border-l-4 border-t-4 border-white pointer-events-none" />
-              <div className="absolute top-4 right-4 w-12 h-12 border-r-4 border-t-4 border-white pointer-events-none" />
-              <div className="absolute bottom-4 left-4 w-12 h-12 border-l-4 border-b-4 border-white pointer-events-none" />
-              <div className="absolute bottom-4 right-4 w-12 h-12 border-r-4 border-b-4 border-white pointer-events-none" />
-              
-              {/* Live Status */}
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 pointer-events-none">
-                <Badge className="bg-red-600 text-white border-4 border-white px-4 py-2 text-lg">
-                  <span className="w-3 h-3 bg-white rounded-full mr-2 animate-pulse" />
-                  AO VIVO
-                </Badge>
-              </div>
-              
-              {/* Current Alert Overlay */}
-              {currentAlert && (
-                <div className="absolute bottom-4 left-4 right-4 bg-gradient-to-r from-red-600 via-red-500 to-red-600 text-white p-6 rounded-2xl border-4 border-yellow-300 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-gradient-to-br from-yellow-300 to-yellow-400 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-pulse">
-                      <span className="text-red-600 text-3xl">⚠</span>
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-xs uppercase tracking-wider opacity-90 mb-1">Alerta de Segurança</p>
-                      <p className="text-lg">CUIDADO: {currentAlert}</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Tabs: Ao Meu Redor e Detecções */}
-          <Tabs defaultValue="around" className="w-full mb-6">
-            <TabsList className="w-full bg-neutral-900 grid grid-cols-2 gap-3 rounded-xl">
-              <TabsTrigger 
-                value="around" 
-                className="data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white border-3 border-white data-[state=active]:border-blue-400 py-4 px-4 rounded-lg"
-              >
-                <Eye size={ICON_SIZES.sm} className="mr-2" />
-                Ao Meu Redor
-              </TabsTrigger>
-              <TabsTrigger 
-                value="detections" 
-                className="data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white border-3 border-white data-[state=active]:border-blue-400 py-4 px-4 rounded-lg"
-              >
-                <List size={ICON_SIZES.sm} className="mr-2" />
-                Detecções
-              </TabsTrigger>
-            </TabsList>
-
-            {/* Tab: Ao Meu Redor */}
-            <TabsContent value="around" className="mt-9 space-y-4">
-              {/* Descrição do Ambiente */}
-              <Card className="bg-gradient-to-r from-purple-600 to-purple-700 border-4 border-purple-400 p-5">
-                <div className="flex items-start gap-4">
-                  <div className="flex items-center justify-center flex-shrink-0">
-                    <Eye size={ICON_SIZES.md} className="text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-white mb-2 text-lg">Descrição do Ambiente</h3>
-                    <p className="text-white opacity-90">
-                      {currentEnvironmentDescription}
-                    </p>
-                  </div>
-
+                <div className="flex items-center gap-2">
+                  {alert.type === 'danger' && <AlertTriangle className="text-red-300 flex-shrink-0" size={24} />}
+                  {alert.type === 'warning' && <AlertTriangle className="text-yellow-300 flex-shrink-0" size={24} />}
+                  {alert.type === 'info' && <div className="text-green-300 flex-shrink-0 text-xl">✅</div>}
+                  <p className="text-white flex-1">{alert.message}</p>
+                  <Volume2 size={18} className="text-white flex-shrink-0 opacity-70" />
                 </div>
               </Card>
+            ))}
+          </div>
+        )}
 
-              {/* Estabelecimentos Próximos */}
-              <Card className="bg-neutral-900 border-4 border-white p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="flex items-center gap-3 text-lg text-white">
-                    <Store size={ICON_SIZES.md} className="text-blue-400" />
-                    Estabelecimentos Próximos
-                  </h3>
-                  <Button
-                    onClick={() => {
-                      const announcement = nearbyPlaces
-                        .filter(p => p.direction !== 'atrás')
-                        .sort((a, b) => a.distanceMeters - b.distanceMeters)
-                        .map(p => `${p.name}, ${p.type}, ${Math.round(p.distanceMeters)} metros ${p.direction}`)
-                        .join('. ');
-                      speak(announcement);
-                      if (hapticEnabled && navigator.vibrate) {
-                        navigator.vibrate(50);
-                      }
-                    }}
-                    size="lg"
-                    className="bg-yellow-500 hover:bg-yellow-400 border-4 border-yellow-300 text-black flex-shrink-0 shadow-lg p-4"
-                  >
-                    <Volume2 size={ICON_SIZES.md} />
-                  </Button>
-                </div>
-                <div className="space-y-3">
-                  {nearbyPlaces
-                    .filter(p => p.direction !== 'atrás')
-                    .sort((a, b) => a.distanceMeters - b.distanceMeters)
-                    .map((place, index) => {
-                      const distanceText = `${Math.round(place.distanceMeters)}m ${place.direction}`;
-                      return (
-                        <div key={index} className="flex items-center justify-between p-4 bg-neutral-800 border-3 border-neutral-600 rounded-lg">
-                          <div className="flex-1 min-w-0">
-                            <p className="text-white truncate mb-2 text-base">{place.name}</p>
-                            <div className="flex gap-2 items-center flex-wrap">
-                              <Badge className="bg-blue-600 text-white border-0 px-3 py-1 text-base">
-                                {place.type}
-                              </Badge>
-                              <span className="text-white opacity-70 text-base">{distanceText}</span>
-                            </div>
-                          </div>
-                          <Button
-                            onClick={() => {
-                              if (onNavigateToPlace) {
-                                onNavigateToPlace({
-                                  name: place.name,
-                                  address: place.type,
-                                  distance: distanceText
-                                });
-                                toast.success('Navegação Iniciada', {
-                                  description: `Guiando para ${place.name}`,
-                                  duration: 3000,
-                                });
-                                if (hapticEnabled && navigator.vibrate) {
-                                  navigator.vibrate([100, 50, 100]);
-                                }
-                              }
-                            }}
-                            size="lg"
-                            variant="outline"
-                            className="bg-green-600 hover:bg-green-500 border-3 border-green-400 text-white flex-shrink-0 ml-3 p-4"
-                          >
-                            <Navigation size={ICON_SIZES.md} />
-                          </Button>
-                        </div>
-                      );
-                    })}
-                </div>
-              </Card>
-            </TabsContent>
-
-            {/* Tab: Detecções */}
-            <TabsContent value="detections" className="mt-9">
-              <div className="bg-neutral-900 rounded-xl p-5 border-4 border-white">
-                <h3 className="mb-4 flex items-center gap-3 text-lg text-white">
-                  <span className="w-4 h-4 bg-blue-400 rounded-full animate-pulse border-2 border-white" />
-                  Detecções em Tempo Real
-                </h3>
+        {/* Header - Compact */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse" />
+            <h1 className="text-3xl">Câmera Ativa</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => {
+                const newState = !audioEnabled;
+                setAudioEnabled(newState);
+                AudioFeedback.setEnabled(newState);
                 
-                <div className="space-y-3 max-h-80 overflow-y-auto">
-                  {events.map((event) => (
-                    <div
-                      key={event.id}
-                      className={`flex items-start gap-3 p-4 rounded-lg border-2 ${
-                        event.type === 'obstacle'
-                          ? 'bg-red-600 border-white text-white'
-                          : 'bg-neutral-800 border-white text-white'
-                      }`}
-                    >
-                      <span className="text-sm flex-shrink-0 mt-1 font-mono">
-                        {event.time}
-                      </span>
-                      <p className="text-base flex-1">{event.message}</p>
-                      {event.type === 'obstacle' && (
-                        <Badge variant="outline" className="bg-white text-red-600 border-0 flex-shrink-0 text-base px-3 py-1">
-                          ⚠️
-                        </Badge>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </TabsContent>
-          </Tabs>
-
-
+                if (newState) {
+                  setTimeout(() => {
+                    AudioFeedback.speak('Áudio ativado');
+                  }, 100);
+                  toast.success('✅ Áudio ativado', {
+                    duration: 2000,
+                  });
+                } else {
+                  toast.info('🔇 Áudio desativado', {
+                    duration: 2000,
+                  });
+                }
+              }}
+              variant="outline"
+              size="sm"
+              className={`${audioEnabled ? 'bg-blue-600 border-blue-400' : 'bg-neutral-700 border-neutral-500'} hover:bg-blue-500 border-2 text-white`}
+              title={audioEnabled ? 'Desativar áudio' : 'Ativar áudio'}
+            >
+              <Volume2 size={ICON_SIZES.sm} />
+            </Button>
+            <Button
+              onClick={() => {
+                const newState = !hapticEnabled;
+                setHapticEnabled(newState);
+                if (navigator.vibrate) {
+                  navigator.vibrate(newState ? [100, 50, 100] : 50);
+                }
+                AudioFeedback.announceAction(newState ? 'Vibração ativada' : 'Vibração desativada');
+                toast.info(newState ? '📳 Vibração ativada' : '📵 Vibração desativada', {
+                  duration: 2000,
+                });
+              }}
+              variant="outline"
+              size="sm"
+              className={`${hapticEnabled ? 'bg-blue-600 border-blue-400' : 'bg-neutral-700 border-neutral-500'} hover:bg-blue-500 border-2 text-white`}
+              title={hapticEnabled ? 'Desativar vibração' : 'Ativar vibração'}
+            >
+              <Vibrate size={ICON_SIZES.sm} />
+            </Button>
+          </div>
         </div>
+
+        {/* Camera View */}
+        <Card className="bg-neutral-900 border-2 border-white overflow-hidden">
+          <div className="aspect-[9/16] relative">
+            <img
+              src="https://images.unsplash.com/photo-1654719207981-26be39178c6e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjaXR5JTIwc3RyZWV0JTIwc2lkZXdhbGt8ZW58MXx8fHwxNzYxNjc3OTQ2fDA&ixlib=rb-4.1.0&q=80&w=1080"
+              alt="Visualização da câmera"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 border-2 border-dashed border-yellow-400 m-2 rounded-lg pointer-events-none" />
+            <Badge className="absolute top-3 left-1/2 -translate-x-1/2 bg-black/90 text-white border-2 border-white px-3 py-1">
+              📹 Câmera Ativa
+            </Badge>
+            
+            {/* Center Focus Frame */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="w-48 h-48 border-4 border-yellow-400 rounded-lg" />
+            </div>
+          </div>
+        </Card>
+
+        {/* Detections Log - Always Visible */}
+        <Card className="bg-neutral-900 border-3 border-white p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-white">
+            <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+            Detecções em Tempo Real
+          </h3>
+          <div className="space-y-2">
+            {events.map((event) => (
+              <div
+                key={event.id}
+                className="flex items-start gap-2 p-2 bg-black border-2 border-neutral-700 rounded-lg"
+              >
+                <span className="text-yellow-400 flex-shrink-0 mt-0.5">
+                  {event.time}
+                </span>
+                <p className="flex-1 text-white">{event.message}</p>
+                {event.type === 'obstacle' && (
+                  <Badge variant="outline" className="bg-red-600 text-white border-red-400 flex-shrink-0 px-1.5 py-0">
+                    !
+                  </Badge>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Environment Description */}
+        <Card className="bg-gradient-to-r from-purple-600 to-purple-700 border-4 border-purple-400 p-4">
+          <div className="flex items-start gap-3">
+            <Eye size={ICON_SIZES.md} className="text-white flex-shrink-0 mt-1" />
+            <div className="flex-1 min-w-0">
+              <h3 className="text-white mb-2">Descrição do Ambiente</h3>
+              <p className="text-white opacity-90">
+                {currentEnvironmentDescription}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Nearby Places */}
+        <Card className="bg-neutral-900 border-4 border-white p-4">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="flex items-center gap-2 text-white">
+              <Store size={ICON_SIZES.md} className="text-blue-400" />
+              Estabelecimentos Próximos
+            </h3>
+            <Button
+              onClick={() => {
+                const announcement = nearbyPlaces
+                  .filter(p => p.direction !== 'atrás')
+                  .sort((a, b) => a.distanceMeters - b.distanceMeters)
+                  .map(p => `${p.name}, ${p.type}, ${Math.round(p.distanceMeters)} metros ${p.direction}`)
+                  .join('. ');
+                speak(announcement);
+                if (hapticEnabled && navigator.vibrate) {
+                  navigator.vibrate(50);
+                }
+              }}
+              size="sm"
+              className="bg-yellow-500 hover:bg-yellow-400 border-3 border-yellow-300 text-black flex-shrink-0"
+            >
+              <Volume2 size={ICON_SIZES.sm} />
+            </Button>
+          </div>
+          <div className="space-y-2">
+            {nearbyPlaces
+              .filter(p => p.direction !== 'atrás')
+              .sort((a, b) => a.distanceMeters - b.distanceMeters)
+              .map((place, index) => {
+                const distanceText = `${Math.round(place.distanceMeters)}m ${place.direction}`;
+                return (
+                  <div key={index} className="flex items-center justify-between p-3 bg-neutral-800 border-2 border-neutral-600 rounded-lg">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white truncate mb-1">{place.name}</p>
+                      <div className="flex gap-2 items-center flex-wrap">
+                        <Badge className="bg-blue-600 text-white border-0 px-2 py-0.5 text-sm">
+                          {place.type}
+                        </Badge>
+                        <span className="text-white opacity-70 text-sm">{distanceText}</span>
+                      </div>
+                    </div>
+                    <Button
+                      onClick={() => {
+                        if (onNavigateToPlace) {
+                          onNavigateToPlace({
+                            name: place.name,
+                            address: place.type,
+                            distance: distanceText
+                          });
+                          toast.success('Navegação Iniciada', {
+                            description: `Guiando para ${place.name}`,
+                            duration: 3000,
+                          });
+                          if (hapticEnabled && navigator.vibrate) {
+                            navigator.vibrate([100, 50, 100]);
+                          }
+                        }
+                      }}
+                      size="sm"
+                      variant="outline"
+                      className="bg-green-600 hover:bg-green-500 border-2 border-green-400 text-white flex-shrink-0 ml-2"
+                    >
+                      <Navigation size={ICON_SIZES.sm} />
+                    </Button>
+                  </div>
+                );
+              })}
+          </div>
+        </Card>
       </div>
 
       {/* Bottom Navigation Menu */}

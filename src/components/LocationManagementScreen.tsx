@@ -11,8 +11,6 @@ import {
   MapPin,
   Plus,
   Edit,
-  Route,
-  Eye,
   Share2,
   Trash2,
   Navigation,
@@ -58,7 +56,7 @@ const searchableLocations = [
 
 export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToLocation }: LocationManagementScreenProps) {
   const [locations, setLocations] = useState<SavedLocation[]>(mockLocations);
-  const [activeView, setActiveView] = useState<'main' | 'list' | 'create-route' | 'virtual-explore' | 'add-location' | 'edit-location'>('main');
+  const [activeView, setActiveView] = useState<'main' | 'list' | 'add-location' | 'edit-location'>('main');
   
   // Search states
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,22 +106,6 @@ export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToL
     setLocations(prev => prev.filter(loc => loc.id !== id));
     toast.info('🗑️ Local removido', {
       duration: 2000,
-    });
-  };
-
-  const handleCreateRoute = () => {
-    setActiveView('create-route');
-    toast.info('🗺️ Modo de criação de rota', {
-      description: 'Adicione waypoints para criar sua rota',
-      duration: 3000,
-    });
-  };
-
-  const handleVirtualExplore = () => {
-    setActiveView('virtual-explore');
-    toast.info('👁️ Exploração virtual ativada', {
-      description: 'Use os controles para navegar virtualmente',
-      duration: 3000,
     });
   };
 
@@ -278,84 +260,6 @@ export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToL
         }}
         onSave={handleSaveEditedLocation}
       />
-    );
-  }
-
-  if (activeView === 'create-route') {
-    return (
-      <div className="min-h-screen bg-black text-white p-4">
-        <div className="max-w-2xl mx-auto space-y-6">
-          <div className="flex items-center justify-between">
-            <h1 className="text-3xl">Criar Rota</h1>
-            <Button
-              onClick={() => setActiveView('main')}
-              variant="outline"
-              className="gap-2 bg-black border-4 border-white text-white hover:bg-white hover:text-black px-6 py-6"
-            >
-              <ArrowLeft size={24} />
-              Voltar
-            </Button>
-          </div>
-
-          <Card className="bg-neutral-900 border-4 border-white p-8">
-            <div className="text-center py-8">
-              <Route size={80} className="mx-auto mb-6 text-white" />
-              <h3 className="mb-3 text-xl">Adicione pontos de passagem</h3>
-              <p className="text-base text-white mb-6">
-                Diga "Adicionar waypoint" ou pesquise um endereço
-              </p>
-              <Button className="bg-blue-600 hover:bg-blue-500 border-4 border-blue-400 py-6 px-8 text-lg">
-                <Plus className="mr-2" size={28} />
-                Adicionar Waypoint
-              </Button>
-            </div>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  if (activeView === 'virtual-explore') {
-    return (
-      <div className="min-h-screen bg-black text-white p-4">
-        <div className="max-w-2xl mx-auto space-y-6">
-          <div className="flex items-center justify-between">
-            <h1 className="text-3xl">Exploração Virtual</h1>
-            <Button
-              onClick={() => setActiveView('main')}
-              variant="outline"
-              className="gap-2 bg-black border-4 border-white text-white hover:bg-white hover:text-black px-6 py-6"
-            >
-              <ArrowLeft size={24} />
-              Voltar
-            </Button>
-          </div>
-
-          <Card className="bg-neutral-900 border-4 border-white overflow-hidden">
-            <div className="aspect-video bg-neutral-900 flex items-center justify-center">
-              <Eye size={80} className="text-white" />
-            </div>
-          </Card>
-
-          <Card className="bg-yellow-400 border-4 border-yellow-500 p-5">
-            <p className="text-black text-base">
-              🗺️ Exploração virtual permite navegar por ruas antes de visitar. Use gestos de deslizar ou comandos de voz como "Virar à direita" ou "Seguir em frente".
-            </p>
-          </Card>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Button className="bg-blue-600 hover:bg-blue-500 border-4 border-blue-400 py-8 text-lg">
-              ← Esquerda
-            </Button>
-            <Button className="bg-blue-600 hover:bg-blue-500 border-4 border-blue-400 py-8 text-lg">
-              Direita →
-            </Button>
-            <Button className="bg-green-600 hover:bg-green-500 border-4 border-green-400 py-8 text-lg col-span-2">
-              ↑ Avançar
-            </Button>
-          </div>
-        </div>
-      </div>
     );
   }
 
@@ -594,22 +498,6 @@ export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToL
             <Edit className="mb-3 text-blue-400" size={36} />
             <h3 className="text-base text-white">Gerenciar Locais</h3>
           </Card>
-
-          <Card
-            onClick={handleCreateRoute}
-            className="p-6 bg-neutral-900 border-4 border-white hover:border-yellow-400 cursor-pointer"
-          >
-            <Route className="mb-3 text-purple-400" size={36} />
-            <h3 className="text-base text-white">Criar Nova Rota</h3>
-          </Card>
-
-          <Card
-            onClick={handleVirtualExplore}
-            className="p-6 bg-neutral-900 border-4 border-white hover:border-yellow-400 cursor-pointer"
-          >
-            <Eye className="mb-3 text-cyan-400" size={36} />
-            <h3 className="text-base text-white">Explorar Virtual</h3>
-          </Card>
         </div>
 
         {/* Saved Locations */}
@@ -671,7 +559,7 @@ export function LocationManagementScreen({ onBack, onBackToCamera, onNavigateToL
         {/* Voice Instructions */}
         <div className="bg-yellow-500 border-4 border-yellow-400 rounded-lg p-5">
           <p className="text-black">
-            💡 Você pode dizer "Adicionar local", "Criar rota" ou "Explorar virtual" para ativar essas funcionalidades diretamente.
+            💡 Você pode dizer "Adicionar local" ou "Gerenciar locais" para ativar essas funcionalidades diretamente.
           </p>
         </div>
       </div>

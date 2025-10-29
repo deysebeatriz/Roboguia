@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Card } from './ui/card';
-import { ArrowLeft, Camera, Volume2, CheckCircle2, ScanLine, Upload, Power, Mic } from 'lucide-react';
+import { ArrowLeft, Camera, Volume2, CheckCircle2, ScanLine, Upload, Power } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
 import { Switch } from './ui/switch';
 import { AudioFeedback } from './AudioFeedback';
@@ -408,20 +408,6 @@ export function ReadingToolScreen({ tool, onBack }: ReadingToolScreenProps) {
             <Upload size={32} />
           </div>
         </label>
-
-        {/* Microphone Button */}
-        <button
-          className="w-16 h-16 bg-blue-600 hover:bg-blue-500 text-white rounded-full flex items-center justify-center border-4 border-white shadow-2xl transition-colors"
-          onClick={() => {
-            toast.info('🎤 Comando de voz ativado', {
-              description: 'Diga um comando...',
-              duration: 2000,
-            });
-          }}
-        >
-          <Mic size={32} />
-        </button>
-
 
         {uploadedImage && !isCaptured && (
           <button
